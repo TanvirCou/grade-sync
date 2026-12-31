@@ -1,6 +1,15 @@
 'use client';
 import { createExam, updateExam } from '@/lib/actions/exam.actions';
 import { formatDateTimeLocal } from '@/lib/utils';
+import type { ActionState } from '@/lib/run-action';
+import { examSchema, ExamSchema } from '@/lib/schemas';
+import {
+  ErrorMsg,
+  inputCls,
+  Label,
+  SectionHeader,
+  SubmitButton,
+} from './fields';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import React, {
@@ -11,7 +20,6 @@ import React, {
 } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import { z } from 'zod';
 
 type DataProps = {
   id: number;
@@ -25,46 +33,6 @@ type LessonsProps = {
   name: string;
   id: number;
 };
-
-const examSchema = z.object({
-  id: z.coerce.number().optional(),
-  title: z.string().min(1, { message: 'Exam title is required' }),
-  startTime: z.coerce.date({ message: 'Start time is required' }),
-  endTime: z.coerce.date({ message: 'End time is required' }),
-  lessonId: z.coerce.number({ message: 'Lesson is required' }),
-});
-
-export type ExamSchema = z.infer<typeof examSchema>;
-
-const Label = ({
-  children,
-  required,
-}: {
-  children: React.ReactNode;
-  required?: boolean;
-}) => (
-  <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-600">
-    {children}
-    {required && <span className="ml-0.5 text-red-500">*</span>}
-  </label>
-);
-
-const inputCls = (hasError?: boolean) =>
-  `block w-full rounded-lg border ${
-    hasError ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-gray-50'
-  } px-3 py-2 text-sm text-gray-800 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 placeholder:text-gray-400`;
-
-const ErrorMsg = ({ msg }: { msg?: string }) =>
-  msg ? <p className="mt-0.5 text-[10px] text-red-500">{msg}</p> : null;
-
-const SectionHeader = ({ label }: { label: string }) => (
-  <div className="mb-3 mt-5 flex items-center gap-2">
-    <span className="text-[10px] font-bold uppercase tracking-widest text-sky-500">
-      {label}
-    </span>
-    <div className="h-px flex-1 bg-sky-100" />
-  </div>
-);
 
 const ExamForm = ({
   data,
@@ -98,7 +66,7 @@ const ExamForm = ({
       : {},
   });
 
-  const [state, formAction] = useActionState(
+  const [state, formAction] = useActionState<ActionState, ExamSchema>(
     type === 'create' ? createExam : updateExam,
     { success: false, error: false }
   );
@@ -115,7 +83,10 @@ const ExamForm = ({
       );
     }
     if (state.error) {
-      toast.error(`Error ${type === 'create' ? 'creating' : 'updating'} exam!`);
+      toast.error(
+        state.message ??
+          `Error ${type === 'create' ? 'creating' : 'updating'} exam!`
+      );
     }
   }, [state, setOpen, router, type]);
 
@@ -128,24 +99,17 @@ const ExamForm = ({
   });
 
   return (
-    <form onSubmit={onSubmit} className="px-1">
-      <p className="mb-1 text-center text-lg font-bold text-gray-800">
-        {type === 'create' ? 'New Exam' : 'Update Exam'}
-      </p>
-      <p className="mb-4 text-center text-[11px] text-gray-400">
-        {type === 'create'
-          ? 'Fill in the details below'
-          : 'Edit the details below'}
-      </p>
-
+    <form onSubmit={onSubmit} className="flex min-h-full flex-col">
       {data && <input type="hidden" {...register('id')} />}
 
-      {/* ── Exam Details ── */}
-      <SectionHeader label="Exam Details" />
+      <SectionHeader label="Exam details" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label required>Title</Label>
+          <Label htmlFor="title" required>
+            Title
+          </Label>
           <input
+            id="title"
             className={inputCls(!!errors.title)}
             type="text"
             {...register('title')}
@@ -155,8 +119,11 @@ const ExamForm = ({
         </div>
 
         <div>
-          <Label required>Start Date &amp; Time</Label>
+          <Label htmlFor="startTime" required>
+            Start date and time
+          </Label>
           <input
+            id="startTime"
             className={inputCls(!!errors.startTime)}
             type="datetime-local"
             {...register('startTime')}
@@ -165,8 +132,11 @@ const ExamForm = ({
         </div>
 
         <div>
-          <Label required>End Date &amp; Time</Label>
+          <Label htmlFor="endTime" required>
+            End date and time
+          </Label>
           <input
+            id="endTime"
             className={inputCls(!!errors.endTime)}
             type="datetime-local"
             {...register('endTime')}
@@ -175,8 +145,11 @@ const ExamForm = ({
         </div>
 
         <div className="sm:col-span-2">
-          <Label required>Lesson</Label>
+          <Label htmlFor="lessonId" required>
+            Lesson
+          </Label>
           <select
+            id="lessonId"
             className={inputCls(!!errors.lessonId)}
             {...register('lessonId')}
           >
@@ -191,23 +164,8 @@ const ExamForm = ({
         </div>
       </div>
 
-      {/* Submit */}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-sky-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-600 active:scale-[0.98] disabled:opacity-60"
-      >
-        {isPending ? (
-          <>
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            {type === 'create' ? 'Creating…' : 'Updating…'}
-          </>
-        ) : type === 'create' ? (
-          'Create Exam'
-        ) : (
-          'Update Exam'
-        )}
-      </button>
+      <div className="h-8 shrink-0" />
+      <SubmitButton pending={isPending} type={type} noun="exam" />
     </form>
   );
 };

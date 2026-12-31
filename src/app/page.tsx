@@ -1,5 +1,6 @@
 'use client';
 import { useUser } from '@clerk/nextjs';
+import Loading from './loading';
 import { useRouter } from 'next/navigation';
 import React, { useEffect } from 'react';
 
@@ -9,8 +10,6 @@ const Homepage = () => {
 
   useEffect(() => {
     const role = user?.publicMetadata.role;
-    console.log(role);
-
     if (role) {
       router.push(`/${role}`);
     } else {
@@ -18,11 +17,7 @@ const Homepage = () => {
     }
   }, [user, router]);
 
-  return (
-    <div className="flex h-screen items-center justify-center">
-      <span className="loading loading-bars loading-lg"></span>
-    </div>
-  );
+  return <Loading />;
 };
 
 export default Homepage;

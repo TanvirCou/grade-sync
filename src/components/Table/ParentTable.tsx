@@ -1,8 +1,11 @@
+import Avatar from '@/components/ui/Avatar';
+import DataTable from '@/components/ui/DataTable';
+import { fullName } from '@/lib/utils';
 import { Parent, Student } from '@prisma/client';
 import DeleteModal from '../Form/DeleteModal';
 import UpdateModal from '../Form/UpdateModal';
 
-type ParentType = Parent & { students: Student[] };
+type ParentType = Parent & { students: Student[]; img?: string };
 
 type ParentTableProps = {
   data: ParentType[];
@@ -11,45 +14,43 @@ type ParentTableProps = {
 
 const ParentTable = ({ data, role }: ParentTableProps) => {
   return (
-    <div className="overflow-x-auto">
-      <table className="table table-xs">
-        <thead>
-          <tr>
-            <th>Info</th>
-            <th>Student Name</th>
-            <th>Phone</th>
-            <th>Address</th>
-            {role === 'admin' && <th>Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {data &&
-            data.map((i: ParentType) => (
-              <tr key={i.id} className="hover">
-                <td>
-                  <p className="text-xs font-medium">
-                    {i.name + ' ' + i.surname}
-                  </p>
-                  <p className="text-[10px] text-gray-500">{i.email}</p>
-                </td>
-                <td className="text-xs">
-                  {i.students.map((s) => s.name).join(',')}
-                </td>
-                <td className="text-nowrap text-xs">{i.phone}</td>
-                <td className="text-xs">{i.address}</td>
-                {role === 'admin' && (
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <UpdateModal table="parent" data={i} />
-                      <DeleteModal table="parent" id={i.id} />
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      rows={data}
+      empty="No parents found."
+      columns={[
+        {
+          header: 'Name',
+          cell: (i) => (
+            <div className="flex items-center gap-3">
+              <Avatar {...i} />
+              <div className="min-w-0">
+                <p>{fullName(i)}</p>
+                <p className="text-xs font-normal text-muted">
+                  {i.email ?? i.username}
+                </p>
+              </div>
+            </div>
+          ),
+        },
+        {
+          header: 'Children',
+          cell: (i) => i.students.map((s) => s.name).join(', ') || 'None',
+        },
+        { header: 'Phone', cell: (i) => i.phone },
+        { header: 'Address', cell: (i) => i.address },
+      ]}
+      actions={
+        role === 'admin'
+          ? (i: ParentType) => (
+              <>
+                {' '}
+                <UpdateModal table="parent" data={i} />
+                <DeleteModal table="parent" id={i.id} />
+              </>
+            )
+          : undefined
+      }
+    />
   );
 };
 

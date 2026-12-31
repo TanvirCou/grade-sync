@@ -1,4 +1,6 @@
-import React from 'react';
+import DataTable from '@/components/ui/DataTable';
+import SubjectChip from '@/components/ui/SubjectChip';
+import { fullName } from '@/lib/utils';
 import DeleteModal from '../Form/DeleteModal';
 import UpdateModal from '../Form/UpdateModal';
 import { Subject, Teacher } from '@prisma/client';
@@ -19,40 +21,32 @@ type SubjectTableProps = {
 
 const SubjectTable = ({ data, role, teachersData }: SubjectTableProps) => {
   return (
-    <div className="overflow-x-auto">
-      <table className="table table-xs">
-        <thead>
-          <tr>
-            <th>Subject Name</th>
-            <th>Teachers</th>
-            {role === 'admin' && <th>Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {data &&
-            data.map((i: SubjectType) => (
-              <tr key={i.id} className="hover">
-                <td className="text-nowrap text-xs">{i.name}</td>
-                <td className="text-xs">
-                  {i.teachers.map((t) => t.name).join(',')}
-                </td>
-                {role === 'admin' && (
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <UpdateModal
-                        table="subject"
-                        data={i}
-                        teachersData={teachersData}
-                      />
-                      <DeleteModal table="subject" id={i.id} />
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      rows={data}
+      empty="No subjects found."
+      columns={[
+        { header: 'Subject', cell: (i) => <SubjectChip name={i.name} /> },
+        {
+          header: 'Teachers',
+          cell: (i) => i.teachers.map(fullName).join(', ') || 'None',
+        },
+      ]}
+      actions={
+        role === 'admin'
+          ? (i: SubjectType) => (
+              <>
+                {' '}
+                <UpdateModal
+                  table="subject"
+                  data={i}
+                  teachersData={teachersData}
+                />
+                <DeleteModal table="subject" id={i.id} />
+              </>
+            )
+          : undefined
+      }
+    />
   );
 };
 

@@ -1,4 +1,6 @@
-import React from 'react';
+import DataTable from '@/components/ui/DataTable';
+import SubjectChip from '@/components/ui/SubjectChip';
+import { formatDate, fullName } from '@/lib/utils';
 import DeleteModal from '../Form/DeleteModal';
 import UpdateModal from '../Form/UpdateModal';
 import { Exam } from '@prisma/client';
@@ -24,40 +26,31 @@ type ExamTableProps = {
 
 const ExamTable = ({ data, role, lessons }: ExamTableProps) => {
   return (
-    <div className="overflow-x-auto">
-      <table className="table table-xs">
-        <thead>
-          <tr>
-            <th>Subject Name</th>
-            <th>Class</th>
-            <th>Teacher</th>
-            <th>Exam Date</th>
-            {(role === 'admin' || role === 'teacher') && <th>Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {data &&
-            data.map((i: ExamType) => (
-              <tr key={i.id} className="hover">
-                <td className="text-nowrap text-xs">{i.lesson.subject.name}</td>
-                <td className="text-xs">{i.lesson.class.name}</td>
-                <td className="text-xs">{i.lesson.teacher.name}</td>
-                <td className="text-xs">
-                  {new Intl.DateTimeFormat('en-US').format(i.startTime)}
-                </td>
-                {(role === 'admin' || role === 'teacher') && (
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <UpdateModal table="exam" data={i} lessons={lessons} />
-                      <DeleteModal table="exam" id={i.id} />
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      rows={data}
+      empty="No exams found."
+      columns={[
+        { header: 'Exam', cell: (i) => i.title },
+        {
+          header: 'Subject',
+          cell: (i) => <SubjectChip name={i.lesson.subject.name} />,
+        },
+        { header: 'Class', cell: (i) => i.lesson.class.name },
+        { header: 'Teacher', cell: (i) => fullName(i.lesson.teacher) },
+        { header: 'Date', cell: (i) => formatDate(i.startTime) },
+      ]}
+      actions={
+        role === 'admin' || role === 'teacher'
+          ? (i: ExamType) => (
+              <>
+                {' '}
+                <UpdateModal table="exam" data={i} lessons={lessons} />
+                <DeleteModal table="exam" id={i.id} />
+              </>
+            )
+          : undefined
+      }
+    />
   );
 };
 

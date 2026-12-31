@@ -1,65 +1,55 @@
 'use server';
 
+import { ActionError } from '../errors';
 import { prisma } from '../prisma';
-import { revalidatePath } from 'next/cache';
-import { ClassSchema } from '@/components/Form/ClassForm';
+import { ActionState, requireId, runAction } from '../run-action';
+import { classSchema, ClassSchema, numericIdSchema } from '../schemas';
 
-type CurrentState = { success: boolean; error: boolean };
+const toData = (input: ClassSchema) => ({
+  name: input.name,
+  capacity: input.capacity,
+  gradeId: input.gradeId,
+  supervisorId: input.supervisorId,
+});
 
 export const createClass = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: ClassSchema
-) => {
-  try {
-    await prisma.class.create({
-      data,
-    });
-
-    revalidatePath('/list/classes');
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction({ roles: ['admin'], schema: classSchema, data }, async (input) => {
+    await prisma.class.create({ data: toData(input) });
+  });
 
 export const updateClass = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: ClassSchema
-) => {
-  try {
+) =>
+  runAction({ roles: ['admin'], schema: classSchema, data }, async (input) => {
     await prisma.class.update({
-      where: {
-        id: data.id,
-      },
+      where: { id: requireId(input.id) },
+      data: toData(input),
+    });
+  });
+
+export const deleteClass = async (currentState: ActionState, data: FormData) =>
+  runAction(
+    {
+      roles: ['admin'],
+      schema: numericIdSchema,
       data,
-    });
-
-    revalidatePath('/list/classes');
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
-
-export const deleteClass = async (
-  currentState: CurrentState,
-  data: FormData
-) => {
-  const id = data.get('id') as string;
-
-  try {
-    await prisma.class.delete({
-      where: {
-        id: parseInt(id),
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+      isDelete: true,
+    },
+    async ({ id }) => {
+      // Without their class, these would be shown to the whole school.
+      const [events, announcements] = await Promise.all([
+        prisma.event.count({ where: { classId: id } }),
+        prisma.announcement.count({ where: { classId: id } }),
+      ]);
+      if (events + announcements > 0) {
+        throw new ActionError(
+          'This class has events or announcements. Delete them first.'
+        );
+      }
+      await prisma.class.delete({ where: { id } });
+    }
+  );

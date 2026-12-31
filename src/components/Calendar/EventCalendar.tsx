@@ -1,24 +1,33 @@
 'use client';
+
+import { formatDateTimeLocal } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Calendar from 'react-calendar';
-import 'react-calendar/dist/Calendar.css';
 
-type ValuePiece = Date | null;
-
-type Value = ValuePiece | [ValuePiece, ValuePiece];
-
-const EventCalendar = () => {
-  const [value, onChange] = useState<Value>(new Date());
+const EventCalendar = ({ day }: { day: string }) => {
+  const [value, setValue] = useState(() => {
+    const [year, month, date] = day.split('-').map(Number);
+    return new Date(year, month - 1, date);
+  });
   const router = useRouter();
 
-  useEffect(() => {
-    if (value instanceof Date) {
-      router.push(`?date=${value.toLocaleDateString('en-US')}`);
-    }
-  }, [value, router]);
+  const handleChange = (next: unknown) => {
+    if (!(next instanceof Date)) return;
+    setValue(next);
+    router.push(`?date=${formatDateTimeLocal(next).slice(0, 10)}`, {
+      scroll: false,
+    });
+  };
+
   return (
-    <Calendar onChange={onChange} value={value} className="mx-1 lg:mx-0" />
+    <Calendar
+      locale="en-GB"
+      onChange={handleChange}
+      value={value}
+      prev2Label={null}
+      next2Label={null}
+    />
   );
 };
 

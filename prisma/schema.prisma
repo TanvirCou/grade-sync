@@ -35,6 +35,10 @@ model Student {
   attendances Attendance[]
   results     Result[]
   birthday    DateTime
+
+  riskAlerts     RiskAlert[]
+  reportComments ReportComment[]
+  notifications  Notification[]
 }
 
 model Teacher {
@@ -198,4 +202,132 @@ enum Day {
 enum ResType {
   EXAM
   ASSIGNMENT
+}
+
+// One row (id 1) with everything an admin sets on the Settings page.
+// Keys are stored encrypted; the hints hold only their last four characters.
+model Setting {
+  id Int @id @default(1)
+
+  aiProvider    AiProvider?
+  aiModel       String?
+  aiKey         String?
+  aiKeyHint     String?
+  aiInputPrice  Float?
+  aiOutputPrice Float?
+  aiDailyLimit  Int         @default(200)
+
+  emailKey       String?
+  emailKeyHint   String?
+  emailFrom      String?
+  notifyAbsences Boolean @default(false)
+  notifyResults  Boolean @default(false)
+
+  updatedAt DateTime @updatedAt
+}
+
+// What every AI request used. It never holds the question or the answer.
+model AiCall {
+  id           Int        @id @default(autoincrement())
+  feature      AiFeature
+  provider     AiProvider
+  model        String
+  userId       String
+  ok           Boolean    @default(false)
+  inputTokens  Int        @default(0)
+  outputTokens Int        @default(0)
+  milliseconds Int        @default(0)
+  cost         Float?
+  createdAt    DateTime   @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+// The score is worked out live; this keeps the explanation and the review.
+model RiskAlert {
+  id          Int         @id @default(autoincrement())
+  reasons     String
+  score       Int
+  explanation String?
+  status      RiskStatus?
+  reviewedBy  String?
+  reviewedAt  DateTime?
+  createdAt   DateTime    @default(now())
+
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, reasons])
+}
+
+// Families see only the approved text, never the draft.
+model ReportComment {
+  id         Int             @id @default(autoincrement())
+  authorId   String
+  language   CommentLanguage @default(ENGLISH)
+  draft      String?
+  approved   String?
+  approvedAt DateTime?
+  updatedAt  DateTime        @updatedAt
+
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, authorId])
+}
+
+model Notification {
+  id        Int                @id @default(autoincrement())
+  kind      NotificationKind
+  // Stops the same news from being sent twice.
+  dedupeKey String             @unique
+  email     String?
+  subject   String
+  body      String
+  status    NotificationStatus @default(PENDING)
+  attempts  Int                @default(0)
+  nextTryAt DateTime           @default(now())
+  lastError String?
+  sentAt    DateTime?
+  createdAt DateTime           @default(now())
+
+  studentId String
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextTryAt])
+}
+
+enum AiProvider {
+  GEMINI
+  OPENAI
+  CLAUDE
+}
+
+enum AiFeature {
+  RISK
+  ASK
+  COMMENT
+  TEST
+}
+
+enum RiskStatus {
+  SEEN
+  WRONG
+}
+
+enum CommentLanguage {
+  ENGLISH
+  BANGLA
+}
+
+enum NotificationKind {
+  ABSENCE
+  RESULT
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
 }

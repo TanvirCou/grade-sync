@@ -1,76 +1,45 @@
 'use server';
 
-import { EventSchema } from '@/components/Form/EventForm';
 import { prisma } from '../prisma';
+import { ActionState, requireId, runAction } from '../run-action';
+import { eventSchema, EventSchema, numericIdSchema } from '../schemas';
 
-type CurrentState = { success: boolean; error: boolean };
+const toData = (input: EventSchema) => ({
+  title: input.title,
+  description: input.description,
+  startTime: input.startTime,
+  endTime: input.endTime,
+  classId: input.classId,
+});
 
 export const createEvent = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: EventSchema
-) => {
-  try {
-    await prisma.event.create({
-      data: {
-        title: data.title,
-        description: data.description,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        classId: data.classId,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction({ roles: ['admin'], schema: eventSchema, data }, async (input) => {
+    await prisma.event.create({ data: toData(input) });
+  });
 
 export const updateEvent = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: EventSchema
-) => {
-  try {
+) =>
+  runAction({ roles: ['admin'], schema: eventSchema, data }, async (input) => {
     await prisma.event.update({
-      where: {
-        id: data.id,
-      },
-      data: {
-        title: data.title,
-        description: data.description,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        classId: data.classId,
-      },
+      where: { id: requireId(input.id) },
+      data: toData(input),
     });
+  });
 
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
-
-export const deleteEvent = async (
-  currentState: CurrentState,
-  data: FormData
-) => {
-  const id = data.get('id') as string;
-
-  try {
-    await prisma.event.delete({
-      where: {
-        id: parseInt(id),
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+export const deleteEvent = async (currentState: ActionState, data: FormData) =>
+  runAction(
+    {
+      roles: ['admin'],
+      schema: numericIdSchema,
+      data,
+      isDelete: true,
+    },
+    async ({ id }) => {
+      await prisma.event.delete({ where: { id } });
+    }
+  );

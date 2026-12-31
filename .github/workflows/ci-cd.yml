@@ -19,7 +19,7 @@ jobs:
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20.18.0'
+          node-version: '22'
 
       - name: Install dependencies
         run: npm install --legacy-peer-deps
@@ -28,7 +28,13 @@ jobs:
         run: npm run lint
 
       - name: Run format check
-        run: npm run format
+        run: npm run format:check
+
+      - name: Run type check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
 
       - name: Check commit messages
         uses: wagoid/commitlint-github-action@v6
@@ -38,6 +44,8 @@ jobs:
   deploy:
     name: Deploy to Vercel
     needs: build-and-test
+    # Only a push to master may change the live site.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
 
     steps:

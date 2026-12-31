@@ -1,228 +1,273 @@
-# 🏫 GradeSync — School Management System
+<div align="center">
 
-[![Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/)
-[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3-blue)](https://tailwindcss.com/)
-[![Clerk](https://img.shields.io/badge/Clerk-Auth-purple)](https://clerk.com/)
-[![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748)](https://www.prisma.io/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-336791)](https://www.postgresql.org/)
-[![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-blue?logo=github-actions&logoColor=white)](https://github.com/features/actions)
+<img src="src/app/icon.svg" alt="" width="72" height="72">
 
-## Overview
+# GradeSync
 
-**GradeSync** is a full-featured, responsive school management web application built with Next.js 15, TypeScript, and Tailwind CSS. It provides a centralized platform for managing academic workflows across four roles — **Admin**, **Teacher**, **Student**, and **Parent** — with secure multi-role authentication powered by Clerk, real-time schedules via BigCalendar, and comprehensive data management through Prisma ORM and PostgreSQL (Neon). The project also implements a robust **CI/CD pipeline using GitHub Actions** to ensure code quality and automated deployments.
+**School management for admins, teachers, students and parents.**<br>
+Timetables, attendance, exams and results in one place.
 
----
+[![CI/CD](https://github.com/TanvirCou/grade-sync/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/TanvirCou/grade-sync/actions/workflows/ci-cd.yml)
+![Next.js 15](https://img.shields.io/badge/Next.js-15-14264A)
+![TypeScript 5](https://img.shields.io/badge/TypeScript-5-1E3A6E)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Prisma-1E3A6E)
 
-## 📺 Live Demo
+[Live site](https://grade-sync-school.vercel.app/) · [Features](#features) · [Getting started](#getting-started) · [How it works](#how-it-works)
 
-🔗 [https://grade-sync-school.vercel.app/](https://grade-sync-school.vercel.app/)
+</div>
 
----
+![Admin dashboard with today's attendance, the week's register and students who need attention](docs/screenshots/admin.png)
 
-## 👥 Demo Accounts
+**Try it:** open the [live site](https://grade-sync-school.vercel.app/), pick Admin, Teacher, Student or Parent on the sign-in page, and press **Sign in**. No account needed.
 
-For testing the application with different roles:
+## Contents
 
-| Role | Username | Password |
-|---|---|---|
-| **Admin** | `testingadmin` | `admin1234` |
-| **Teacher** | `testingteacher` | `teacher1234` |
-| **Student** | `testingstudent` | `student1234` |
-| **Parent** | `testingparent` | `parent1234` |
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [How it works](#how-it-works)
+- [Security](#security)
+- [Scripts and tests](#scripts-and-tests)
+- [Deployment](#deployment)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
 
----
+## Features
 
-## 🚀 Features
+**School records.** Teachers, students, parents, classes, subjects, lessons, exams, assignments, results, attendance, events and announcements, with search, filters and forms that check for mistakes such as a full class or attendance taken twice.
 
-### 🔐 Authentication & Role Management
+**A dashboard for each role.** Teachers and students see the current day and week on a timetable. Parents switch between their children.
 
-- **Secure Multi-Role Access:** Powered by **Clerk**, providing seamless login and secure session management for four distinct roles.
-- **Dynamic Dashboards:**
-  - **Admin:** Full platform control — manage teachers, students, parents, classes, subjects, lessons, events, exams, assignments, attendance results, and announcements.
-  - **Teacher:** View assigned lessons, manage exams, assignments, and attendance for their classes.
-  - **Student:** View personal schedule, results, exams, and assignments through a weekly BigCalendar.
-  - **Parent:** Monitor their children's schedules and academic activities.
+**Needs attention.** Fixed rules find students who missed school or whose marks fell. Staff mark an alert as seen or wrong, and it comes back if things get worse.
 
----
+**Ask.** Questions about absences, marks and upcoming work, in English or Bangla. The answer is always limited to what the signed-in person may see.
 
-### 📅 Schedule & Calendar
+**Report comments.** AI drafts a comment from marks and attendance. The family sees it only after a teacher shares it.
 
-- **Weekly BigCalendar:** Interactive work-week view (`react-big-calendar`) showing lessons mapped by day (Monday–Friday).
-- **Day Navigation:** Easily switch between days to view different lesson schedules.
-- **Event Visibility:** 8:00 AM lessons are clearly visible with a start time offset of 7:30 AM.
+**Parent emails.** An email when a child is marked absent or gets a result, with a log and repeat attempts.
 
----
+The last three use optional services. An admin adds the AI and email keys in the app under **Settings**. Without an AI key, the attention list, the ready-made questions in Ask and hand-written report comments still work.
 
-### 📚 Academic Management
+### Who can do what
 
-- **Lessons:** Create and manage lessons with assigned subject, class, teacher, day, and time.
-- **Exams & Assignments:** Linked to specific lessons with start/end time support.
-- **Results:** Track student performance per exam or assignment.
-- **Attendance:** Record and update attendance per lesson.
-- **Announcements & Events:** Create global or class-specific communications.
+| | Admin | Teacher | Student | Parent |
+|---|:---:|:---:|:---:|:---:|
+| People, classes, subjects and lessons | Manage | View, except subjects | | |
+| Exams, assignments, attendance and results | Manage | Manage for own lessons | View own | View own children |
+| Events and announcements | Manage | View | View | View |
+| Needs attention and report comments | Yes | Own students | | |
+| Ask | Whole school | Own classes | Own records | Own children |
+| Settings and email log | Yes | | | |
 
----
+## Screenshots
 
-### 👤 People Management
+All names and records shown are made up.
 
-- **Teachers & Students:** Full CRUD with photo upload via Cloudinary, Clerk user creation, and role assignment.
-- **Parents:** Independently created with a searchable student-linking dropdown (multi-select).
-
----
-
-### 🎨 User Experience & Design
-
-- **Premium Forms:** Polished form modals with loading spinners, error states, section headers, and toast notifications.
-- **Responsive Layout:** Clean, modern design across all screen sizes with DaisyUI + Tailwind CSS.
-
----
-
-## 📸 Screenshots
-
-### 🏠 Admin Dashboard
-![Admin Dashboard](https://i.postimg.cc/rmNyGm4h/admin-dash.jpg)
-
-### 👨‍🏫 Teacher Dashboard
-![Teacher Dashboard](https://i.postimg.cc/cJQdZHFv/teacher-dash.jpg)
-
-### 👨‍🎓 Student Dashboard
-![Student Dashboard](https://i.postimg.cc/4NqG9t02/student-dash.jpg)
-
-### 👪 Parent Dashboard
-![Parent Dashboard](https://i.postimg.cc/s2ztYJ4k/parent-dash.jpg)
-
----
-
-## 🛠 Tech Stack
-
-| Category | Technology |
+| Teacher | Student |
 |---|---|
-| **Framework** | Next.js 15.0.7 |
-| **Language** | TypeScript 5 |
-| **Styling** | Tailwind CSS 3.4.1 + DaisyUI 4.12.23 |
-| **Authentication** | Clerk 6.10.2 |
-| **Database ORM** | Prisma 6.2.1 |
-| **Database** | PostgreSQL (Neon) |
-| **Image Upload** | Cloudinary (next-cloudinary 6.16.0) |
-| **Calendar** | react-big-calendar 1.18.0 |
-| **Charts** | Recharts 2.15.0 |
-| **Form Management** | React Hook Form 7.54.2 + Zod 3.24.1 |
-| **Notifications** | react-toastify 11.0.3 |
-| **Code Quality** | ESLint + Prettier + Husky + commitlint |
+| ![Teacher dashboard with today's lessons and the week](docs/screenshots/teacher.png) | ![Student dashboard with attendance, upcoming work and results](docs/screenshots/student.png) |
+| **Parent** | **Needs attention** |
+| ![Parent dashboard with a switch between children](docs/screenshots/parent.png) | ![List of students to follow up, each with its reasons](docs/screenshots/needs-attention.png) |
+| **Ask** | **Sign in** |
+| ![A ready-made question answered with a table of absent students](docs/screenshots/ask.png) | ![Sign-in page in front of a school timetable](docs/screenshots/sign-in.png) |
 
----
+On a phone, tables turn into cards and the timetable into a list.
 
-## 📁 Project Structure (Important Files)
+<p align="center">
+  <img src="docs/screenshots/mobile-admin.png" alt="Admin dashboard on a phone" width="30%">
+  <img src="docs/screenshots/mobile-timetable.png" alt="Student's lessons for the day on a phone" width="30%">
+  <img src="docs/screenshots/mobile-list.png" alt="Student list shown as cards on a phone" width="30%">
+</p>
 
-**src/app/layout.tsx** — Root layout with Clerk provider  
-**src/app/globals.css** — Global CSS including BigCalendar premium styles   
-**src/app/loading.tsx** — Global loading UI  
-**src/app/not-found.tsx** — Custom Not Found page  
-**src/app/error.tsx** — Global error page that catches runtime errors   
-**src/app/api/** — API routes for parent/student search  
-**src/components/** — Reusable UI components   
-**src/lib/actions/** — Server actions for all CRUD operations  
-**src/lib/prisma.ts** — Prisma client singleton instance  
-**src/lib/settings.ts** — Route access map  
-**src/lib/utils.ts** — Helpers function  
-**prisma/schema.prisma** — Full database schema  
-**prisma/seed.ts** — Database seed script  
-**src/middleware.ts** — Clerk route protection middleware  
-**public/** — Static assets including images and icons  
-**tailwind.config.ts** — Tailwind CSS configuration  
-**next.config.ts** — Next.js configuration  
+## Tech stack
 
----
+| Area | Tools |
+|---|---|
+| App | Next.js 15 (App Router, Server Actions), React 19, TypeScript |
+| Interface | Tailwind CSS, GSAP, Lucide icons |
+| Data | PostgreSQL, Prisma |
+| Sign-in and roles | Clerk |
+| Forms | React Hook Form, Zod |
+| Photos | Cloudinary |
+| Optional | Gemini, OpenAI or Claude for AI, Resend for email, Sentry for error reports |
+| Quality | Vitest, ESLint, Prettier, Husky, commitlint, GitHub Actions |
 
-## 📦 Installation & Usage
+## Getting started
 
-Follow these steps to set up the project locally:
+You need [Node.js](https://nodejs.org/) 22.12 or newer, a PostgreSQL database (for example from [Neon](https://neon.tech)), and free [Clerk](https://clerk.com/) and [Cloudinary](https://cloudinary.com/) accounts.
 
-### 1. Prerequisites
-Ensure you have the following installed:
-- [Node.js](https://nodejs.org/) (v18.x or higher)
-- [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
-- A **PostgreSQL** database (e.g., [Neon](https://neon.tech) or [Supabase](https://supabase.com))
+### 1. Install
 
-### 2. Clone the Repository
 ```bash
 git clone https://github.com/TanvirCou/grade-sync.git
 cd grade-sync
+npm install --legacy-peer-deps
 ```
 
-### 3. Install Dependencies
-```bash
-npm install
-# or
-yarn install
-```
+### 2. Add environment variables
 
-### 4. Configure Environment Variables
-Create a `.env` file in the root directory and add the following variables:
+Create a file named `.env` in the project folder. Git ignores it, so keep real keys only there.
 
-```bash
-# PostgreSQL (Neon)
-DATABASE_URL_UNPOOLED=
-PGHOST=
-PGHOST_UNPOOLED=
-PGUSER=
-PGDATABASE=
-PGPASSWORD=
-POSTGRES_URL=
-POSTGRES_URL_NON_POOLING=
-POSTGRES_USER=
-POSTGRES_HOST=
-POSTGRES_PASSWORD=
-POSTGRES_DATABASE=
-POSTGRES_URL_NO_SSL=
-POSTGRES_PRISMA_URL=
+| Variable | Required | Use |
+|---|:---:|---|
+| `POSTGRES_PRISMA_URL` | Yes | Database address, with connection pooling |
+| `POSTGRES_URL_NON_POOLING` | Yes | Direct database address, for migrations |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Yes | Clerk |
+| `CLERK_SECRET_KEY` | Yes | Clerk |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | Yes | Set to `/sign-in` |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Yes | Photo uploads |
+| `SETTINGS_SECRET` | No | Encrypts the keys saved in Settings. `CLERK_SECRET_KEY` is used when empty |
+| `CRON_SECRET` | No | Lets the daily job send waiting emails again |
+| `SCHOOL_TIME_ZONE` | No | The school's time zone, `Asia/Dhaka` when empty |
+| `NEXT_PUBLIC_SENTRY_DSN` | No | Turns on error reports |
 
-# Clerk Authentication
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
-CLERK_SECRET_KEY=
-NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
+If the secret that encrypts the Settings keys changes, enter those keys again.
 
-# Cloudinary (Image Uploads)
-NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
-NEXT_PUBLIC_CLOUDINARY_API_KEY=
-```
+### 3. Set up Clerk
 
-- **Database:** Create a free PostgreSQL database on [Neon](https://neon.tech) — all connection variables above are provided in the Neon dashboard.
-- **Clerk:** [Get your API keys here](https://dashboard.clerk.dev/)
-- **Cloudinary:** [Sign up and get your Cloud Name & API Key here](https://cloudinary.com/)
+1. Turn on sign-in with **username** and **password**.
+2. Add this to the session token, so the app can read each person's role:
 
-### 5. Set Up the Database
-Run Prisma migrations and seed the database:
+   ```json
+   { "metadata": "{{user.public_metadata}}" }
+   ```
+
+3. Create the first user and set their public metadata to `{ "role": "admin" }`.
+
+That admin creates everyone else in the app, and each person gets their Clerk login and role automatically.
+
+### 4. Set up Cloudinary
+
+Create an unsigned upload preset named `grade-sync`. Allow only images and set a size limit.
+
+### 5. Create the tables and start
 
 ```bash
 npx prisma migrate dev
-npx prisma db seed
+npm run dev
 ```
 
-### 6. Run the Application
-Start the development server:
+Open <http://localhost:3000>. To fill an empty database with sample records, run `npx prisma db seed`. The sample people have no login.
+
+## How it works
+
+```mermaid
+flowchart LR
+  B[Browser] --> M[Middleware<br>sends each role to its pages]
+  M --> P[Pages<br>check the role, read data]
+  M --> A[Server actions<br>check role, input and ownership]
+  P --> D[(PostgreSQL)]
+  A --> D
+  A --> C[Clerk<br>logins and roles]
+  A -.optional.-> AI[AI service]
+  A -.optional.-> E[Resend<br>parent emails]
+  J[Daily job] --> E
+```
+
+### Ask
+
+AI only picks one of a few fixed functions. It never writes SQL and never receives school records.
+
+```mermaid
+sequenceDiagram
+  actor U as Person
+  participant G as GradeSync
+  participant AI as AI service
+  participant D as Database
+  U->>G: Who missed 3 days in class 5A?
+  G->>AI: The question and the list of functions
+  AI-->>G: list_absences, class 5A, 3 days
+  G->>G: Check the choice
+  G->>D: Read only what this person may see
+  D-->>G: Records
+  G-->>U: A table
+```
+
+### Main records
+
+```mermaid
+erDiagram
+  "Parent" ||--o{ "Student" : has
+  "Grade" ||--o{ "Class" : contains
+  "Class" ||--o{ "Student" : contains
+  "Class" ||--o{ "Lesson" : attends
+  "Teacher" ||--o{ "Lesson" : gives
+  "Subject" ||--o{ "Lesson" : "is taught in"
+  "Lesson" ||--o{ "Exam" : has
+  "Lesson" ||--o{ "Assignment" : has
+  "Lesson" ||--o{ "Attendance" : records
+  "Student" ||--o{ "Attendance" : has
+  "Student" ||--o{ "Result" : gets
+  "Exam" |o--o{ "Result" : gives
+  "Assignment" |o--o{ "Result" : gives
+```
+
+The full schema is in [`prisma/schema.prisma`](prisma/schema.prisma).
+
+## Security
+
+- Pages and server actions check the role themselves and do not rely on the middleware.
+- Teachers can change records only for their own lessons.
+- AI and email keys are encrypted with AES-256-GCM and never shown again.
+- Report comments and explanations are written without sending the student's name to the AI service.
+- Security headers stop other sites from showing the app in a frame.
+
+## Scripts and tests
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the app for development |
+| `npm run build` | Builds the app for production |
+| `npm test` | Runs the tests. No keys or database needed |
+| `npm run lint` | Checks the code with ESLint |
+| `npm run typecheck` | Checks the types |
+| `npm run format` | Formats the code |
+| `npm run eval` | Checks how often a real AI model picks the right function in Ask |
+
+`npm run eval` sends 40 small paid requests. Set `EVAL_PROVIDER` (`GEMINI`, `OPENAI` or `CLAUDE`), `EVAL_MODEL` and `EVAL_KEY` first.
+
+Commit messages start with a capital letter, have at least 20 characters and end with a period.
+
+## Deployment
+
+Every push runs the checks in GitHub Actions. A push to `master` that passes them goes live on Vercel.
+
+Before deploying a version with new migrations, run this against the live database:
 
 ```bash
-npm run dev
-# or
-yarn dev
+npx prisma migrate deploy
 ```
 
-The application will be available at [http://localhost:3000](http://localhost:3000).
+Set `CRON_SECRET` in Vercel for the daily email job, which is scheduled in [`vercel.json`](vercel.json).
 
----
+## Project structure
 
-## 🔮 Future Enhancements
+```text
+prisma/             Database schema, migrations and sample data
+src/
+  app/              Pages and API routes
+  components/       Interface, grouped by area
+  lib/
+    actions/        Server actions for every change
+    ai/             AI services, limits and usage log
+    ask/            The fixed functions behind Ask
+    notifications.ts  Parent emails
+    page-access.ts  Role check for pages
+    risk.ts         Rules for the attention list
+    settings.ts     Which role may open which page
+tests/              Automated tests
+evals/              Questions for checking an AI model
+docs/screenshots/   Images in this file
+```
 
-- **Real-time Notifications** — Live alerts for new assignments, announcements, and exam results.
-- **Grade Analytics** — Visual charts per student showing performance trends over time.
-- **AI-Powered Insights** — Attendance pattern analysis and performance prediction.
-- **Mobile App** — React Native companion app for students and parents.
-- **Multi-language Support (i18n)** — Expand accessibility with support for multiple languages.
+## Roadmap
 
----
+- Live alerts inside the app
+- Charts of each student's progress over time
+- An interface in more languages
+- A phone app for students and parents
 
-## 📄 License
+## License
 
-This project is for educational and portfolio purposes.
+Made for education and as a portfolio project.

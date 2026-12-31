@@ -1,12 +1,11 @@
+import ListPage from '@/components/ui/ListPage';
 import CreateModal from '@/components/Form/CreateModal';
-import Pagination from '@/components/Table/Pagination';
 import StudentTable from '@/components/Table/StudentTable';
-import TableSearch from '@/components/Table/TableSearch';
+import { pageFrom } from '@/lib/list-params';
 import { prisma } from '@/lib/prisma';
-import { auth } from '@clerk/nextjs/server';
+import { requirePage } from '@/lib/page-access';
 import { Prisma } from '@prisma/client';
 import { Metadata } from 'next';
-import Image from 'next/image';
 
 type SearchParams = Promise<{ [key: string]: string | undefined }>;
 
@@ -16,13 +15,12 @@ export const metadata: Metadata = {
 };
 
 const ListPageOfStudents = async (props: { searchParams: SearchParams }) => {
-  const { sessionClaims } = await auth();
-  const role = (sessionClaims?.metadata as { role?: string })?.role;
+  const { role } = await requirePage('/list/students');
 
   const searchParams = await props.searchParams;
   const { page, ...queryParams } = searchParams;
 
-  const p = page ? parseInt(page) : 1;
+  const p = pageFrom(page);
 
   const query: Prisma.StudentWhereInput = {};
 
@@ -33,7 +31,7 @@ const ListPageOfStudents = async (props: { searchParams: SearchParams }) => {
           case 'teacherId':
             query.class = {
               lessons: {
-                some: { classId: parseInt(value) }, //need to check
+                some: { teacherId: value },
               },
             };
             break;
@@ -71,37 +69,23 @@ const ListPageOfStudents = async (props: { searchParams: SearchParams }) => {
   });
 
   return (
-    <div className="m-2 flex flex-1 flex-col gap-2 rounded-md bg-white px-4 py-2">
-      <div className="flex flex-col gap-y-2 md:flex-row md:items-center md:justify-between md:gap-y-0">
-        <p className="text-md font-semibold md:text-lg">All Students</p>
-        <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row md:items-center">
-          <TableSearch />
-          <div className="flex items-center justify-end gap-2 md:justify-normal">
-            <button className="flex h-7 w-7 items-center justify-center rounded-full bg-yellow-300">
-              <Image src="/filter.png" alt="" width={14} height={14} />
-            </button>
-            <button className="flex h-7 w-7 items-center justify-center rounded-full bg-yellow-300">
-              <Image src="/sort.png" alt="" width={14} height={14} />
-            </button>
-            {role === 'admin' && (
-              <CreateModal
-                table="student"
-                studentGrades={studentGrades}
-                studentClasses={studentClasses}
-              />
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div>
-        <StudentTable data={students} role={role} />
-      </div>
-
-      <div>
-        <Pagination page={p} count={totalCount} />
-      </div>
-    </div>
+    <ListPage
+      title="Students"
+      searchLabel="Search by name"
+      count={totalCount}
+      page={p}
+      create={
+        role === 'admin' && (
+          <CreateModal
+            table="student"
+            studentGrades={studentGrades}
+            studentClasses={studentClasses}
+          />
+        )
+      }
+    >
+      <StudentTable data={students} role={role} />
+    </ListPage>
   );
 };
 

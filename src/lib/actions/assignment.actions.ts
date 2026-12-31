@@ -1,107 +1,72 @@
 'use server';
 
-import { AssignmentSchema } from '@/components/Form/AssignmentForm';
+import { ActionError } from '../errors';
+import { assertLessonAccess, lessonScope } from '../ownership';
 import { prisma } from '../prisma';
-import { auth } from '@clerk/nextjs/server';
+import { ActionState, requireId, runAction } from '../run-action';
+import {
+  assignmentSchema,
+  AssignmentSchema,
+  numericIdSchema,
+} from '../schemas';
 
-type CurrentState = { success: boolean; error: boolean };
+const toData = (input: AssignmentSchema) => ({
+  title: input.title,
+  startDate: input.startTime,
+  dueDate: input.dueTime,
+  lessonId: input.lessonId,
+});
 
 export const createAssignment = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: AssignmentSchema
-) => {
-  const { sessionClaims, userId } = await auth();
-  const role = (sessionClaims?.metadata as { role?: string })?.role;
-
-  try {
-    if (role === 'teacher') {
-      const teacherLesson = await prisma.lesson.findFirst({
-        where: {
-          teacherId: userId!,
-          id: data.id,
-        },
-      });
-      if (!teacherLesson) {
-        return { success: false, error: true };
-      }
+) =>
+  runAction(
+    { roles: ['admin', 'teacher'], schema: assignmentSchema, data },
+    async (input, user) => {
+      await assertLessonAccess(user, input.lessonId);
+      await prisma.assignment.create({ data: toData(input) });
     }
-
-    await prisma.assignment.create({
-      data: {
-        title: data.title,
-        startDate: data.startTime,
-        dueDate: data.dueTime,
-        lessonId: data.lessonId,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+  );
 
 export const updateAssignment = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: AssignmentSchema
-) => {
-  const { sessionClaims, userId } = await auth();
-  const role = (sessionClaims?.metadata as { role?: string })?.role;
-  try {
-    if (role === 'teacher') {
-      const teacherLesson = await prisma.lesson.findFirst({
-        where: {
-          teacherId: userId!,
-          id: data.id,
-        },
+) =>
+  runAction(
+    { roles: ['admin', 'teacher'], schema: assignmentSchema, data },
+    async (input, user) => {
+      await assertLessonAccess(user, input.lessonId);
+      await prisma.assignment.update({
+        where: { id: requireId(input.id), lesson: lessonScope(user) },
+        data: toData(input),
       });
-      if (!teacherLesson) {
-        return { success: false, error: true };
-      }
     }
-
-    await prisma.assignment.update({
-      where: {
-        id: data.id,
-      },
-      data: {
-        title: data.title,
-        startDate: data.startTime,
-        dueDate: data.dueTime,
-        lessonId: data.lessonId,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+  );
 
 export const deleteAssignment = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: FormData
-) => {
-  const { sessionClaims, userId } = await auth();
-  const role = (sessionClaims?.metadata as { role?: string })?.role;
-  const id = data.get('id') as string;
-
-  try {
-    await prisma.assignment.delete({
-      where: {
-        id: parseInt(id),
-        ...(role === 'teacher' ? { lesson: { teacherId: userId! } } : {}),
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction(
+    {
+      roles: ['admin', 'teacher'],
+      schema: numericIdSchema,
+      data,
+      isDelete: true,
+    },
+    async ({ id }, user) => {
+      // Without it the marks would lose their subject and their teacher.
+      const results = await prisma.result.count({
+        where: { assignmentId: id },
+      });
+      if (results > 0) {
+        throw new ActionError(
+          'This assignment has results. Delete those results first.'
+        );
+      }
+      await prisma.assignment.delete({
+        where: { id, lesson: lessonScope(user) },
+      });
+    }
+  );

@@ -1,127 +1,69 @@
 'use server';
 
-import { ParentSchema } from '@/components/Form/ParentForm';
-import { clerkClient } from '@clerk/nextjs/server';
+import { ActionError } from '../errors';
 import { prisma } from '../prisma';
+import { ActionState, requireId, runAction } from '../run-action';
+import { parentSchema, ParentSchema, textIdSchema } from '../schemas';
+import { createAccount, deleteAccount, updateAccount } from '../user-account';
 
-type CurrentState = { success: boolean; error: boolean };
+const toData = (input: ParentSchema) => ({
+  username: input.username,
+  name: input.name,
+  surname: input.surname,
+  email: input.email,
+  phone: input.phone,
+  address: input.address,
+});
+
+const childIds = (input: ParentSchema) =>
+  (input.studentsId ?? '')
+    .split(',')
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .map((id) => ({ id }));
 
 export const createParent = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: ParentSchema
-) => {
-  try {
-    const childrens = data.studentsId
-      ? data.studentsId.split(',').filter((id) => id.trim() !== '')
-      : [];
-    const client = await clerkClient();
-
-    const user = await client.users.createUser({
-      username: data.username,
-      password: data.password,
-      firstName: data.name,
-      lastName: data.surname,
-      publicMetadata: { role: 'parent' },
-    });
-
-    await prisma.parent.create({
-      data: {
-        id: user.id,
-        username: data.username,
-        name: data.name,
-        surname: data.surname,
-        email: data.email,
-        phone: data.phone,
-        address: data.address,
-        ...(childrens.length > 0 && {
-          students: {
-            connect: childrens.map((i) => ({ id: i })),
-          },
-        }),
-      },
-    });
-
-    // revalidatePath("/list/parents")
-    return { success: true, error: false };
-  } catch (err: any) {
-    console.log('Create Parent Error:', err.errors || err);
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction({ roles: ['admin'], schema: parentSchema, data }, async (input) => {
+    await createAccount(input, 'parent', (id) =>
+      prisma.parent.create({
+        data: { id, ...toData(input), students: { connect: childIds(input) } },
+      })
+    );
+  });
 
 export const updateParent = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: ParentSchema
-) => {
-  if (!data.id) return { success: false, error: true };
-  try {
-    const childrens = data.studentsId
-      ? data.studentsId.split(',').filter((id) => id.trim() !== '')
-      : [];
+) =>
+  runAction({ roles: ['admin'], schema: parentSchema, data }, async (input) => {
+    const id = requireId(input.id);
+    await updateAccount(id, input, (tx) =>
+      tx.parent.update({
+        where: { id },
+        data: {
+          ...toData(input),
+          ...(input.studentsId !== undefined && {
+            students: { set: childIds(input) },
+          }),
+        },
+      })
+    );
+  });
 
-    const client = await clerkClient();
+export const deleteParent = async (currentState: ActionState, data: FormData) =>
+  runAction(
+    { roles: ['admin'], schema: textIdSchema, data, isDelete: true },
+    async ({ id }) => {
+      const children = await prisma.student.count({ where: { parentId: id } });
+      if (children > 0) {
+        throw new ActionError(
+          'This parent still has students. Move or delete them first.'
+        );
+      }
 
-    await client.users.updateUser(data.id, {
-      username: data.username,
-      ...(data.password !== '' && { password: data.password }),
-      firstName: data.name,
-      lastName: data.surname,
-    });
-
-    await prisma.parent.update({
-      where: {
-        id: data.id,
-      },
-      data: {
-        ...(data.password !== '' && { password: data.password }),
-        username: data.username,
-        name: data.name,
-        surname: data.surname,
-        email: data.email,
-        phone: data.phone,
-        address: data.address,
-        ...(childrens.length > 0 && {
-          students: {
-            set: childrens.map((i) => ({ id: i })),
-          },
-        }),
-      },
-    });
-
-    // revalidatePath("/list/parents")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log('Update Parent Error:', JSON.stringify(err));
-    return { success: false, error: true };
-  }
-};
-
-export const deleteParent = async (
-  currentState: CurrentState,
-  data: FormData
-) => {
-  const id = data.get('id') as string;
-  console.log(id);
-
-  try {
-    // const parent = await prisma.parent.findUnique({
-    //     where: { id: id },
-    //   });
-    //   console.log(parent);
-    await prisma.student.deleteMany({
-      where: { parentId: id },
-    });
-
-    await prisma.parent.delete({
-      where: {
-        id: id,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err));
-    return { success: false, error: true };
-  }
-};
+      await deleteAccount(id, (tx) => tx.parent.delete({ where: { id } }));
+    }
+  );

@@ -1,8 +1,7 @@
-import Announcements from '@/components/Announcements/Announcements';
-import BigCalendarContainer from '@/components/Calendar/BigCalendarContainer';
-import EventCalendar from '@/components/Calendar/EventCalendar';
+import StudentOverview from '@/components/Dashboard/StudentOverview';
+import Panel from '@/components/ui/Panel';
 import { prisma } from '@/lib/prisma';
-import { auth } from '@clerk/nextjs/server';
+import { requirePage } from '@/lib/page-access';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -11,33 +10,26 @@ export const metadata: Metadata = {
 };
 
 const StudentPage = async () => {
-  const { sessionClaims } = await auth();
-  const currentUserId = sessionClaims?.sub;
+  const { id: userId } = await requirePage('/student(.*)');
 
-  const classItem = await prisma.class.findMany({
-    where: {
-      students: {
-        some: {
-          id: currentUserId,
-        },
-      },
-    },
+  const student = await prisma.student.findUnique({
+    where: { id: userId },
+    select: { id: true, classId: true, class: { select: { name: true } } },
   });
 
-  return (
-    <div className="w-full flex-1 gap-2 py-1.5 lg:flex lg:gap-0">
-      <div className="mx-2 h-full w-full rounded-lg bg-white p-2 lg:w-[67%]">
-        <p className="px-1 text-lg font-semibold">
-          Schedule({classItem[0]?.name})
+  if (!student) {
+    return (
+      <Panel title="No student record">
+        <p className="text-muted">
+          Your account is not linked to a student yet. Ask the school office to
+          add you.
         </p>
-        <BigCalendarContainer type="classId" id={classItem[0]?.id} />
-      </div>
+      </Panel>
+    );
+  }
 
-      <div className="mt-2 flex w-full flex-col gap-2 px-1 lg:mt-0 lg:w-[33%]">
-        <EventCalendar />
-        <Announcements />
-      </div>
-    </div>
+  return (
+    <StudentOverview student={student} intro={`Class ${student.class.name}`} />
   );
 };
 

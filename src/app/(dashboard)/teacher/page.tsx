@@ -1,8 +1,14 @@
 import Announcements from '@/components/Announcements/Announcements';
-import BigCalendarContainer from '@/components/Calendar/BigCalendarContainer';
-import { auth } from '@clerk/nextjs/server';
+import ComingUp from '@/components/Dashboard/ComingUp';
+import RiskPanel from '@/components/Dashboard/RiskPanel';
+import DayLine from '@/components/Schedule/DayLine';
+import WeekGrid from '@/components/Schedule/WeekGrid';
+import Panel from '@/components/ui/Panel';
+import { getWeekLessons } from '@/lib/schedule';
+import { requirePage } from '@/lib/page-access';
+import { ClipboardCheck, Trophy } from 'lucide-react';
 import { Metadata } from 'next';
-import React from 'react';
+import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'GradeSync | Teacher Dashboard',
@@ -10,17 +16,32 @@ export const metadata: Metadata = {
 };
 
 const TeacherPage = async () => {
-  const { sessionClaims } = await auth();
-  const currentUserId = sessionClaims?.sub;
+  const { id: teacherId } = await requirePage('/teacher(.*)');
+  const lessons = await getWeekLessons({ teacherId });
 
   return (
-    <div className="w-full flex-1 gap-2 py-1.5 lg:flex lg:gap-0">
-      <div className="mx-2 h-full w-full rounded-lg bg-white p-2 lg:w-[67%]">
-        <p className="px-1 text-lg font-semibold">Schedule</p>
-        <BigCalendarContainer type="teacherId" id={currentUserId} />
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <div className="xl:col-span-3">
+        <DayLine lessons={lessons} detail="className" />
       </div>
 
-      <div className="mt-2 flex w-full flex-col gap-4 px-1 lg:mt-0 lg:w-[33%]">
+      <Panel title="Your week" className="xl:col-span-2">
+        <WeekGrid lessons={lessons} detail="className" />
+      </Panel>
+
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-2">
+          <Link href="/list/attendances" className="btn btn-primary">
+            <ClipboardCheck size={17} aria-hidden />
+            Attendance
+          </Link>
+          <Link href="/list/results" className="btn btn-quiet">
+            <Trophy size={17} aria-hidden />
+            Results
+          </Link>
+        </div>
+        <RiskPanel />
+        <ComingUp lesson={{ teacherId }} showClass />
         <Announcements />
       </div>
     </div>

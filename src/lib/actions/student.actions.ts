@@ -1,132 +1,87 @@
 'use server';
 
-import { StudentSchema } from '@/components/Form/StudentForm';
-import { clerkClient } from '@clerk/nextjs/server';
+import { ActionError } from '../errors';
 import { prisma } from '../prisma';
+import { ActionState, requireId, runAction } from '../run-action';
+import { studentSchema, StudentSchema, textIdSchema } from '../schemas';
+import { createAccount, deleteAccount, updateAccount } from '../user-account';
 
-type CurrentState = { success: boolean; error: boolean };
+const toData = (input: StudentSchema) => ({
+  username: input.username,
+  name: input.name,
+  surname: input.surname,
+  email: input.email,
+  phone: input.phone,
+  address: input.address,
+  img: input.img,
+  bloodType: input.bloodType,
+  sex: input.sex,
+  birthday: input.birthday,
+  gradeId: input.gradeId,
+  classId: input.classId,
+  parentId: input.parentId,
+});
+
+const assertPlace = async ({ classId, gradeId }: StudentSchema) => {
+  const classItem = await prisma.class.findUnique({
+    where: { id: classId },
+    include: { _count: { select: { students: true } } },
+  });
+  if (!classItem) throw new ActionError('Class not found.');
+  if (classItem.gradeId !== gradeId) {
+    throw new ActionError(
+      `Class ${classItem.name} is in another grade. Check the grade and class.`
+    );
+  }
+  if (classItem._count.students >= classItem.capacity) {
+    throw new ActionError('This class is already full.');
+  }
+};
 
 export const createStudent = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: StudentSchema
-) => {
-  try {
-    const classItem = await prisma.class.findUnique({
-      where: { id: data.classId },
-      include: { _count: { select: { students: true } } },
-    });
-
-    if (classItem && classItem.capacity === classItem._count.students) {
-      return { success: false, error: true };
+) =>
+  runAction(
+    { roles: ['admin'], schema: studentSchema, data },
+    async (input) => {
+      await assertPlace(input);
+      await createAccount(input, 'student', (id) =>
+        prisma.student.create({ data: { id, ...toData(input) } })
+      );
     }
-
-    const client = await clerkClient();
-
-    const user = await client.users.createUser({
-      username: data.username,
-      password: data.password,
-      firstName: data.name,
-      lastName: data.surname,
-      publicMetadata: { role: 'student' },
-    });
-
-    await prisma.student.create({
-      data: {
-        id: user.id,
-        username: data.username,
-        name: data.name,
-        surname: data.surname,
-        email: data.email,
-        phone: data.phone,
-        address: data.address,
-        img: data.img,
-        bloodType: data.bloodType,
-        sex: data.sex,
-        birthday: data.birthday,
-        gradeId: data.gradeId,
-        classId: data.classId,
-        parentId: data.parentId,
-      },
-    });
-
-    // revalidatePath("/list/teachers")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(err);
-
-    return { success: false, error: true };
-
-    // const errorMessage = err && err?.errors?.map((e: any) => e.message)
-    // console.log(err?.errors?.map((e: any) => e.message));
-    // return {success: false, error: true, message: errorMessage && errorMessage}
-  }
-};
+  );
 
 export const updateStudent = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: StudentSchema
-) => {
-  if (!data.id) return { success: false, error: true };
-  try {
-    const client = await clerkClient();
-
-    await client.users.updateUser(data.id, {
-      username: data.username,
-      ...(data.password !== '' && { password: data.password }),
-      firstName: data.name,
-      lastName: data.surname,
-    });
-
-    await prisma.student.update({
-      where: {
-        id: data.id,
-      },
-      data: {
-        ...(data.password !== '' && { password: data.password }),
-        username: data.username,
-        name: data.name,
-        surname: data.surname,
-        email: data.email,
-        phone: data.phone,
-        address: data.address,
-        img: data.img,
-        bloodType: data.bloodType,
-        sex: data.sex,
-        birthday: data.birthday,
-        gradeId: data.gradeId,
-        classId: data.classId,
-        parentId: data.parentId,
-      },
-    });
-
-    // revalidatePath("/list/teachers")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err));
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction(
+    { roles: ['admin'], schema: studentSchema, data },
+    async (input) => {
+      const id = requireId(input.id);
+      const before = await prisma.student.findUniqueOrThrow({ where: { id } });
+      if (before.classId !== input.classId) await assertPlace(input);
+      else if (before.gradeId !== input.gradeId) {
+        throw new ActionError('To change the grade, choose a class in it too.');
+      }
+      await updateAccount(id, input, (tx) =>
+        tx.student.update({ where: { id }, data: { ...toData(input) } })
+      );
+    }
+  );
 
 export const deleteStudent = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: FormData
-) => {
-  const id = data.get('id') as string;
-  try {
-    const client = await clerkClient();
-
-    await client.users.deleteUser(id);
-
-    await prisma.student.delete({
-      where: {
-        id: id,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err));
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction(
+    { roles: ['admin'], schema: textIdSchema, data, isDelete: true },
+    async ({ id }) => {
+      await deleteAccount(id, async (tx) => {
+        await tx.attendance.deleteMany({ where: { studentId: id } });
+        await tx.result.deleteMany({ where: { studentId: id } });
+        await tx.student.delete({ where: { id } });
+      });
+    }
+  );

@@ -1,80 +1,47 @@
 'use server';
 
-import { LessonSchema } from '@/components/Form/LessonForm';
 import { prisma } from '../prisma';
+import { ActionState, requireId, runAction } from '../run-action';
+import { lessonSchema, LessonSchema, numericIdSchema } from '../schemas';
 
-type CurrentState = { success: boolean; error: boolean };
+const toData = (input: LessonSchema) => ({
+  name: input.name,
+  day: input.day,
+  startTime: input.startTime,
+  endTime: input.endTime,
+  subjectId: input.subjectId,
+  classId: input.classId,
+  teacherId: input.teacherId,
+});
 
 export const createLesson = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: LessonSchema
-) => {
-  try {
-    await prisma.lesson.create({
-      data: {
-        name: data.name,
-        day: data.day,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        subjectId: data.subjectId,
-        classId: data.classId,
-        teacherId: data.teacherId,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction({ roles: ['admin'], schema: lessonSchema, data }, async (input) => {
+    await prisma.lesson.create({ data: toData(input) });
+  });
 
 export const updateLesson = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: LessonSchema
-) => {
-  try {
+) =>
+  runAction({ roles: ['admin'], schema: lessonSchema, data }, async (input) => {
     await prisma.lesson.update({
-      where: {
-        id: data.id,
-      },
-      data: {
-        name: data.name,
-        day: data.day,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        subjectId: data.subjectId,
-        classId: data.classId,
-        teacherId: data.teacherId,
-      },
+      where: { id: requireId(input.id) },
+      data: toData(input),
     });
+  });
 
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
-
-export const deleteLesson = async (
-  currentState: CurrentState,
-  data: FormData
-) => {
-  const id = data.get('id') as string;
-
-  try {
-    await prisma.lesson.delete({
-      where: {
-        id: parseInt(id),
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+export const deleteLesson = async (currentState: ActionState, data: FormData) =>
+  runAction(
+    {
+      roles: ['admin'],
+      schema: numericIdSchema,
+      data,
+      isDelete: true,
+    },
+    async ({ id }) => {
+      await prisma.lesson.delete({ where: { id } });
+    }
+  );

@@ -1,4 +1,5 @@
-import React from 'react';
+import DataTable from '@/components/ui/DataTable';
+import { dayKey, formatDay } from '@/lib/school-days';
 import DeleteModal from '../Form/DeleteModal';
 import UpdateModal from '../Form/UpdateModal';
 import { Attendance } from '@prisma/client';
@@ -20,44 +21,36 @@ type AttendanceTableProps = {
 
 const AttendanceTable = ({ data, role, lessons }: AttendanceTableProps) => {
   return (
-    <div className="overflow-x-auto">
-      <table className="table table-xs">
-        <thead>
-          <tr>
-            <th>Subject Name</th>
-            <th>Student</th>
-            <th>Lesson</th>
-            <th>Activities</th>
-            {(role === 'admin' || role === 'teacher') && <th>Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {data &&
-            data.map((i: AttendanceType) => (
-              <tr key={i.id} className="hover">
-                <td className="text-xs">
-                  {new Intl.DateTimeFormat('en-US').format(i.date)}
-                </td>
-                <td className="text-xs">{i.student.name}</td>
-                <td className="text-xs">{i.lesson.name}</td>
-                <td className="text-xs">{i.present ? 'present' : 'Absent'}</td>
-                {(role === 'admin' || role === 'teacher') && (
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <UpdateModal
-                        table="attendance"
-                        data={i}
-                        lessons={lessons}
-                      />
-                      <DeleteModal table="attendance" id={i.id} />
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      rows={data}
+      empty="No attendance records found."
+      columns={[
+        { header: 'Student', cell: (i) => i.student.name },
+        { header: 'Lesson', cell: (i) => i.lesson.name },
+        { header: 'Date', cell: (i) => formatDay(dayKey(i.date)) },
+        {
+          header: 'Status',
+          cell: (i) => (
+            <span
+              className={`chip ${i.present ? 'bg-pine-tint text-pine-deep' : 'bg-brick-tint text-brick-deep'}`}
+            >
+              {i.present ? 'Present' : 'Absent'}
+            </span>
+          ),
+        },
+      ]}
+      actions={
+        role === 'admin' || role === 'teacher'
+          ? (i: AttendanceType) => (
+              <>
+                {' '}
+                <UpdateModal table="attendance" data={i} lessons={lessons} />
+                <DeleteModal table="attendance" id={i.id} />
+              </>
+            )
+          : undefined
+      }
+    />
   );
 };
 
