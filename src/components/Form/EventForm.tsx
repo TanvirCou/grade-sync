@@ -1,6 +1,15 @@
 'use client';
 import { createEvent, updateEvent } from '@/lib/actions/event.actions';
 import { formatDateTimeLocal } from '@/lib/utils';
+import type { ActionState } from '@/lib/run-action';
+import { eventSchema, EventSchema } from '@/lib/schemas';
+import {
+  ErrorMsg,
+  inputCls,
+  Label,
+  SectionHeader,
+  SubmitButton,
+} from './fields';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import React, {
@@ -11,7 +20,6 @@ import React, {
 } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import { z } from 'zod';
 
 type DataProps = {
   id: number;
@@ -23,47 +31,6 @@ type DataProps = {
 };
 
 type ClassProps = { name: string; id: number };
-
-const eventSchema = z.object({
-  id: z.coerce.number().optional(),
-  title: z.string().min(1, { message: 'Event title is required' }),
-  description: z.string().min(1, { message: 'Description is required' }),
-  startTime: z.coerce.date({ message: 'Start time is required' }),
-  endTime: z.coerce.date({ message: 'End time is required' }),
-  classId: z.coerce.number({ message: 'Class is required' }),
-});
-
-export type EventSchema = z.infer<typeof eventSchema>;
-
-const Label = ({
-  children,
-  required,
-}: {
-  children: React.ReactNode;
-  required?: boolean;
-}) => (
-  <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-600">
-    {children}
-    {required && <span className="ml-0.5 text-red-500">*</span>}
-  </label>
-);
-
-const inputCls = (hasError?: boolean) =>
-  `block w-full rounded-lg border ${
-    hasError ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-gray-50'
-  } px-3 py-2 text-sm text-gray-800 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 placeholder:text-gray-400`;
-
-const ErrorMsg = ({ msg }: { msg?: string }) =>
-  msg ? <p className="mt-0.5 text-[10px] text-red-500">{msg}</p> : null;
-
-const SectionHeader = ({ label }: { label: string }) => (
-  <div className="mb-3 mt-5 flex items-center gap-2">
-    <span className="text-[10px] font-bold uppercase tracking-widest text-sky-500">
-      {label}
-    </span>
-    <div className="h-px flex-1 bg-sky-100" />
-  </div>
-);
 
 const EventForm = ({
   data,
@@ -98,7 +65,7 @@ const EventForm = ({
       : {},
   });
 
-  const [state, formAction] = useActionState(
+  const [state, formAction] = useActionState<ActionState, EventSchema>(
     type === 'create' ? createEvent : updateEvent,
     { success: false, error: false }
   );
@@ -116,7 +83,8 @@ const EventForm = ({
     }
     if (state.error) {
       toast.error(
-        `Error ${type === 'create' ? 'creating' : 'updating'} event!`
+        state.message ??
+          `Error ${type === 'create' ? 'creating' : 'updating'} event!`
       );
     }
   }, [state, setOpen, router, type]);
@@ -130,24 +98,17 @@ const EventForm = ({
   });
 
   return (
-    <form onSubmit={onSubmit} className="px-1">
-      <p className="mb-1 text-center text-lg font-bold text-gray-800">
-        {type === 'create' ? 'New Event' : 'Update Event'}
-      </p>
-      <p className="mb-4 text-center text-[11px] text-gray-400">
-        {type === 'create'
-          ? 'Fill in the details below'
-          : 'Edit the details below'}
-      </p>
-
+    <form onSubmit={onSubmit} className="flex min-h-full flex-col">
       {data && <input type="hidden" {...register('id')} />}
 
-      {/* ── Event Details ── */}
-      <SectionHeader label="Event Details" />
+      <SectionHeader label="Event details" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label required>Title</Label>
+          <Label htmlFor="title" required>
+            Title
+          </Label>
           <input
+            id="title"
             className={inputCls(!!errors.title)}
             type="text"
             {...register('title')}
@@ -157,8 +118,11 @@ const EventForm = ({
         </div>
 
         <div>
-          <Label required>Start Date &amp; Time</Label>
+          <Label htmlFor="startTime" required>
+            Start date and time
+          </Label>
           <input
+            id="startTime"
             className={inputCls(!!errors.startTime)}
             type="datetime-local"
             {...register('startTime')}
@@ -167,8 +131,11 @@ const EventForm = ({
         </div>
 
         <div>
-          <Label required>End Date &amp; Time</Label>
+          <Label htmlFor="endTime" required>
+            End date and time
+          </Label>
           <input
+            id="endTime"
             className={inputCls(!!errors.endTime)}
             type="datetime-local"
             {...register('endTime')}
@@ -177,17 +144,15 @@ const EventForm = ({
         </div>
 
         <div className="sm:col-span-2">
-          <Label>
-            Class{' '}
-            <span className="font-normal normal-case text-gray-400">
-              (optional — blank = all)
-            </span>
+          <Label htmlFor="classId">
+            Class <span className="font-normal text-muted">(optional)</span>
           </Label>
           <select
+            id="classId"
             className={inputCls(!!errors.classId)}
             {...register('classId')}
           >
-            <option value="">General (All Classes)</option>
+            <option value="">All classes</option>
             {classes?.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -198,8 +163,11 @@ const EventForm = ({
         </div>
 
         <div className="sm:col-span-2">
-          <Label required>Description</Label>
+          <Label htmlFor="description" required>
+            Description
+          </Label>
           <textarea
+            id="description"
             className={`${inputCls(!!errors.description)} resize-none`}
             rows={4}
             {...register('description')}
@@ -209,23 +177,8 @@ const EventForm = ({
         </div>
       </div>
 
-      {/* Submit */}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-sky-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-600 active:scale-[0.98] disabled:opacity-60"
-      >
-        {isPending ? (
-          <>
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            {type === 'create' ? 'Creating…' : 'Updating…'}
-          </>
-        ) : type === 'create' ? (
-          'Create Event'
-        ) : (
-          'Update Event'
-        )}
-      </button>
+      <div className="h-8 shrink-0" />
+      <SubmitButton pending={isPending} type={type} noun="event" />
     </form>
   );
 };

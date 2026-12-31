@@ -1,74 +1,57 @@
 'use server';
 
-import { AnnouncementSchema } from '@/components/Form/AnnouncementForm';
 import { prisma } from '../prisma';
+import { ActionState, requireId, runAction } from '../run-action';
+import {
+  announcementSchema,
+  AnnouncementSchema,
+  numericIdSchema,
+} from '../schemas';
 
-type CurrentState = { success: boolean; error: boolean };
+const toData = (input: AnnouncementSchema) => ({
+  title: input.title,
+  description: input.description,
+  date: input.date,
+  classId: input.classId,
+});
 
 export const createAnnouncement = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: AnnouncementSchema
-) => {
-  try {
-    await prisma.announcement.create({
-      data: {
-        title: data.title,
-        description: data.description,
-        date: data.date,
-        classId: data.classId,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction(
+    { roles: ['admin'], schema: announcementSchema, data },
+    async (input) => {
+      await prisma.announcement.create({ data: toData(input) });
+    }
+  );
 
 export const updateAnnouncement = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: AnnouncementSchema
-) => {
-  try {
-    await prisma.announcement.update({
-      where: {
-        id: data.id,
-      },
-      data: {
-        title: data.title,
-        description: data.description,
-        date: data.date,
-        classId: data.classId,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction(
+    { roles: ['admin'], schema: announcementSchema, data },
+    async (input) => {
+      await prisma.announcement.update({
+        where: { id: requireId(input.id) },
+        data: toData(input),
+      });
+    }
+  );
 
 export const deleteAnnouncement = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: FormData
-) => {
-  const id = data.get('id') as string;
-
-  try {
-    await prisma.announcement.delete({
-      where: {
-        id: parseInt(id),
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction(
+    {
+      roles: ['admin'],
+      schema: numericIdSchema,
+      data,
+      isDelete: true,
+    },
+    async ({ id }) => {
+      await prisma.announcement.delete({ where: { id } });
+    }
+  );

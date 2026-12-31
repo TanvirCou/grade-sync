@@ -1,120 +1,69 @@
 'use server';
 
-import { TeacherSchema } from '@/components/Form/TeacherForm';
-import { clerkClient } from '@clerk/nextjs/server';
 import { prisma } from '../prisma';
+import { ActionState, requireId, runAction } from '../run-action';
+import { teacherSchema, TeacherSchema, textIdSchema } from '../schemas';
+import { createAccount, deleteAccount, updateAccount } from '../user-account';
 
-type CurrentState = { success: boolean; error: boolean };
+const toData = (input: TeacherSchema) => ({
+  username: input.username,
+  name: input.name,
+  surname: input.surname,
+  email: input.email,
+  phone: input.phone,
+  address: input.address,
+  img: input.img,
+  bloodType: input.bloodType,
+  sex: input.sex,
+  birthday: input.birthday,
+});
+
+const subjectIds = (input: TeacherSchema) =>
+  input.subjects.map((id) => ({ id: Number(id) }));
 
 export const createTeacher = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: TeacherSchema
-) => {
-  try {
-    const client = await clerkClient();
-
-    const user = await client.users.createUser({
-      username: data.username,
-      password: data.password,
-      firstName: data.name,
-      lastName: data.surname,
-      publicMetadata: { role: 'teacher' },
-    });
-
-    await prisma.teacher.create({
-      data: {
-        id: user.id,
-        username: data.username,
-        name: data.name,
-        surname: data.surname,
-        email: data.email,
-        phone: data.phone,
-        address: data.address,
-        img: data.img,
-        bloodType: data.bloodType,
-        sex: data.sex,
-        birthday: data.birthday,
-        subjects: {
-          connect: data?.subjects?.map((i) => ({ id: parseInt(i!) })),
-        },
-      },
-    });
-
-    // revalidatePath("/list/teachers")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(err);
-    return { success: false, error: true };
-
-    // const errorMessage = err && err?.errors?.map((e: any) => e.message)
-    // console.log(err?.errors?.map((e: any) => e.message));
-    // return {success: false, error: true, message: errorMessage && errorMessage}
-  }
-};
+) =>
+  runAction(
+    { roles: ['admin'], schema: teacherSchema, data },
+    async (input) => {
+      await createAccount(input, 'teacher', (id) =>
+        prisma.teacher.create({
+          data: {
+            id,
+            ...toData(input),
+            subjects: { connect: subjectIds(input) },
+          },
+        })
+      );
+    }
+  );
 
 export const updateTeacher = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: TeacherSchema
-) => {
-  if (!data.id) return { success: false, error: true };
-  try {
-    const client = await clerkClient();
-
-    await client.users.updateUser(data.id, {
-      username: data.username,
-      ...(data.password !== '' && { password: data.password }),
-      firstName: data.name,
-      lastName: data.surname,
-    });
-
-    await prisma.teacher.update({
-      where: {
-        id: data.id,
-      },
-      data: {
-        ...(data.password !== '' && { password: data.password }),
-        username: data.username,
-        name: data.name,
-        surname: data.surname,
-        email: data.email,
-        phone: data.phone,
-        address: data.address,
-        img: data.img,
-        bloodType: data.bloodType,
-        sex: data.sex,
-        birthday: data.birthday,
-        subjects: {
-          set: data?.subjects?.map((i) => ({ id: parseInt(i!) })),
-        },
-      },
-    });
-
-    // revalidatePath("/list/teachers")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err));
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction(
+    { roles: ['admin'], schema: teacherSchema, data },
+    async (input) => {
+      const id = requireId(input.id);
+      await updateAccount(id, input, (tx) =>
+        tx.teacher.update({
+          where: { id },
+          data: { ...toData(input), subjects: { set: subjectIds(input) } },
+        })
+      );
+    }
+  );
 
 export const deleteTeacher = async (
-  currentState: CurrentState,
+  currentState: ActionState,
   data: FormData
-) => {
-  const id = data.get('id') as string;
-  console.log(id);
-
-  try {
-    await prisma.teacher.delete({
-      where: {
-        id: id,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err));
-    return { success: false, error: true };
-  }
-};
+) =>
+  runAction(
+    { roles: ['admin'], schema: textIdSchema, data, isDelete: true },
+    async ({ id }) => {
+      await deleteAccount(id, (tx) => tx.teacher.delete({ where: { id } }));
+    }
+  );

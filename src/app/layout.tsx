@@ -1,19 +1,31 @@
 import type { Metadata } from 'next';
-import { Roboto } from 'next/font/google';
+import { Lexend } from 'next/font/google';
 import './globals.css';
-import { ClerkLoaded, ClerkLoading, ClerkProvider } from '@clerk/nextjs';
+import { ClerkProvider } from '@clerk/nextjs';
+import ErrorWatch from '@/components/Layout/ErrorWatch';
 import { ToastContainer } from 'react-toastify';
 
-const roboto = Roboto({
-  weight: ['100', '300', '400', '500', '700', '900'],
-  style: ['normal', 'italic'],
+// Lexend was drawn to make reading easier, which suits a school.
+const lexend = Lexend({
   subsets: ['latin'],
   display: 'swap',
+  variable: '--font-lexend',
 });
 
 export const metadata: Metadata = {
   title: 'GradeSync',
-  description: 'This is a school management webapp',
+  description: 'Timetables, attendance and results for the whole school.',
+};
+
+const clerkAppearance = {
+  variables: {
+    colorPrimary: '#1E3A6E',
+    colorText: '#161F33',
+    colorTextSecondary: '#56607A',
+    colorDanger: '#8C2F22',
+    borderRadius: '0.5rem',
+    fontFamily: 'var(--font-lexend), system-ui, sans-serif',
+  },
 };
 
 export default function RootLayout({
@@ -22,22 +34,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
-      <html lang="en">
-        <body className={`${roboto.className} antialiased`}>
-          <div>
-            <ClerkLoading>
-              <div className="flex h-screen items-center justify-center">
-                <span className="loading loading-bars loading-lg"></span>
-              </div>
-            </ClerkLoading>
-            <ClerkLoaded>
-              <div>
-                {children}{' '}
-                <ToastContainer position="bottom-right" theme="dark" />
-              </div>
-            </ClerkLoaded>
-          </div>
+    <ClerkProvider appearance={clerkAppearance}>
+      <html lang="en" className={lexend.variable}>
+        <body className="antialiased">
+          {children}
+          <ErrorWatch />
+          <ToastContainer position="bottom-right" theme="light" />
         </body>
       </html>
     </ClerkProvider>

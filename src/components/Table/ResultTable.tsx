@@ -1,4 +1,5 @@
-import React from 'react';
+import DataTable from '@/components/ui/DataTable';
+import { formatDate } from '@/lib/utils';
 import DeleteModal from '../Form/DeleteModal';
 import UpdateModal from '../Form/UpdateModal';
 import { Result } from '@prisma/client';
@@ -38,60 +39,52 @@ type ResultTableProps = {
 
 const ResultTable = ({ data, role, exams, assignments }: ResultTableProps) => {
   return (
-    <div className="overflow-x-auto">
-      <table className="table table-xs">
-        <thead>
-          <tr>
-            <th>Title</th>
-            <th>Student</th>
-            <th>Score</th>
-            <th>Teacher</th>
-            <th>Class</th>
-            <th>Date</th>
-            {(role === 'admin' || role === 'teacher') && <th>Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {data &&
-            data.map((i: ResultType) => (
-              <tr key={i.id} className="hover">
-                <td className="text-nowrap text-xs">
-                  {i.exam?.title || i.assignment?.title}
-                </td>
-                <td className="text-xs">{i.student.name}</td>
-                <td className="text-xs">{i.score}</td>
-                <td className="text-xs">
-                  {i.exam?.lesson.teacher.name ||
-                    i.assignment?.lesson.teacher.name}
-                </td>
-                <td className="text-xs">
-                  {i.exam?.lesson.class.name || i.assignment?.lesson.class.name}
-                </td>
-                <td className="text-xs">
-                  {i.exam
-                    ? new Intl.DateTimeFormat('en-US').format(i.exam.startTime)
-                    : new Intl.DateTimeFormat('en-US').format(
-                        i.assignment?.startDate
-                      )}
-                </td>
-                {(role === 'admin' || role === 'teacher') && (
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <UpdateModal
-                        table="result"
-                        data={i}
-                        exams={exams}
-                        assignments={assignments}
-                      />
-                      <DeleteModal table="result" id={i.id} />
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      rows={data}
+      empty="No results found."
+      columns={[
+        { header: 'Student', cell: (i) => i.student.name },
+        {
+          header: 'For',
+          cell: (i) => i.exam?.title ?? i.assignment?.title ?? 'Removed',
+        },
+        {
+          header: 'Class',
+          cell: (i) => (i.exam ?? i.assignment)?.lesson.class.name ?? '-',
+        },
+        {
+          header: 'Teacher',
+          cell: (i) => (i.exam ?? i.assignment)?.lesson.teacher.name ?? '-',
+        },
+        {
+          header: 'Date',
+          cell: (i) => {
+            const date = i.exam?.startTime ?? i.assignment?.startDate;
+            return date ? formatDate(date) : '-';
+          },
+        },
+        {
+          header: 'Score',
+          cell: (i) => <span className="font-semibold">{i.score}</span>,
+        },
+      ]}
+      actions={
+        role === 'admin' || role === 'teacher'
+          ? (i: ResultType) => (
+              <>
+                {' '}
+                <UpdateModal
+                  table="result"
+                  data={i}
+                  exams={exams}
+                  assignments={assignments}
+                />
+                <DeleteModal table="result" id={i.id} />
+              </>
+            )
+          : undefined
+      }
+    />
   );
 };
 

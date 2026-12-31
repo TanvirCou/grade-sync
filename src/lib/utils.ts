@@ -1,45 +1,6 @@
-const getLatestMonday = (): Date => {
-  const today = new Date();
-  const dayOfWeek = today.getDay();
-  const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-  const latestMonday = today;
-  latestMonday.setDate(today.getDate() - daysSinceMonday);
-  return latestMonday;
-};
+import { TIME_ZONE } from './school-days';
 
-export const adjustScheduleToCurrentWeek = (
-  lessons: { title: string; start: Date; end: Date }[]
-): { title: string; start: Date; end: Date }[] => {
-  const latestMonday = getLatestMonday();
-
-  return lessons.map((lesson) => {
-    const lessonDayOfWeek = lesson.start.getDay();
-
-    const daysFromMonday = lessonDayOfWeek === 0 ? 6 : lessonDayOfWeek - 1;
-
-    const adjustedStartDate = new Date(latestMonday);
-
-    adjustedStartDate.setDate(latestMonday.getDate() + daysFromMonday);
-    adjustedStartDate.setHours(
-      lesson.start.getHours(),
-      lesson.start.getMinutes(),
-      lesson.start.getSeconds()
-    );
-    const adjustedEndDate = new Date(adjustedStartDate);
-    adjustedEndDate.setHours(
-      lesson.end.getHours(),
-      lesson.end.getMinutes(),
-      lesson.end.getSeconds()
-    );
-
-    return {
-      title: lesson.title,
-      start: adjustedStartDate,
-      end: adjustedEndDate,
-    };
-  });
-};
-
+// Forms work in the visitor's own time, like the browser's date fields.
 export const formatDateTimeLocal = (date: Date | string) => {
   const d = new Date(date);
   if (isNaN(d.getTime())) return '';
@@ -52,3 +13,22 @@ export const formatDateTimeLocal = (date: Date | string) => {
 
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 };
+
+// Everything shown to people uses the school's clock, wherever the server is.
+export const formatDate = (date: Date) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: TIME_ZONE,
+  }).format(date);
+
+export const formatTime = (date: Date) =>
+  new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: TIME_ZONE,
+  }).format(date);
+
+export const fullName = (person: { name: string; surname: string }) =>
+  `${person.name} ${person.surname}`;

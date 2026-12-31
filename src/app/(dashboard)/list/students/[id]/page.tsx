@@ -1,15 +1,17 @@
-import Announcements from '@/components/Announcements/Announcements';
-import BigCalendarContainer from '@/components/Calendar/BigCalendarContainer';
-import AttendanceCard from '@/components/Card/AttendanceCard';
-import PerformanceChart from '@/components/Chart/PerformanceChart';
+import AttendanceSummary from '@/components/Dashboard/AttendanceSummary';
+import Performance from '@/components/Dashboard/Performance';
+import WeekGrid from '@/components/Schedule/WeekGrid';
+import Avatar from '@/components/ui/Avatar';
+import Panel from '@/components/ui/Panel';
+import { getWeekLessons } from '@/lib/schedule';
+import { dayKey, formatDay } from '@/lib/school-days';
+import { fullName } from '@/lib/utils';
 import UpdateModal from '@/components/Form/UpdateModal';
 import { prisma } from '@/lib/prisma';
-import { auth } from '@clerk/nextjs/server';
+import { requirePage } from '@/lib/page-access';
 import { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Suspense } from 'react';
 
 type Params = Promise<{ id: string }>;
 
@@ -18,6 +20,7 @@ export async function generateMetadata({
 }: {
   params: Params;
 }): Promise<Metadata> {
+  await requirePage('/list/students/(.*)');
   const { id } = await params;
 
   const studentData = await prisma.student.findUnique({
@@ -32,8 +35,7 @@ export async function generateMetadata({
 const SingleStudentPage = async ({ params }: { params: Params }) => {
   const { id } = await params;
 
-  const { sessionClaims } = await auth();
-  const role = (sessionClaims?.metadata as { role?: string })?.role;
+  const { role } = await requirePage('/list/students/(.*)');
 
   const studentData = await prisma.student.findUnique({
     where: { id },
@@ -60,176 +62,80 @@ const SingleStudentPage = async ({ params }: { params: Params }) => {
     return notFound();
   }
 
+  const lessons = await getWeekLessons({ classId: studentData.class.id });
+  const facts = [
+    { label: 'Class', value: studentData.class.name },
+    { label: 'Lessons a week', value: studentData.class._count.lessons },
+    { label: 'Birthday', value: formatDay(dayKey(studentData.birthday)) },
+    { label: 'Blood type', value: studentData.bloodType },
+    { label: 'Email', value: studentData.email ?? 'Not given' },
+    { label: 'Phone', value: studentData.phone ?? 'Not given' },
+  ];
+  const links = [
+    {
+      label: 'Teachers',
+      href: `/list/teachers?classId=${studentData.class.id}`,
+    },
+    { label: 'Lessons', href: `/list/lessons?classId=${studentData.class.id}` },
+    { label: 'Exams', href: `/list/exams?classId=${studentData.class.id}` },
+    {
+      label: 'Assignments',
+      href: `/list/assignments?classId=${studentData.class.id}`,
+    },
+    { label: 'Results', href: `/list/results?studentId=${studentData.id}` },
+  ];
+
   return (
-    <div className="flex flex-col gap-2 p-2 xl:flex-row">
-      <div className="w-full xl:w-2/3">
-        <div className="flex flex-col gap-2 lg:flex-row">
-          <div className="flex w-full items-center gap-2 rounded-md bg-sky-200 px-2 py-3 md:gap-0 lg:w-1/2 xl:gap-2">
-            <div className="flex w-1/3 items-center justify-center">
-              <Image
-                src={studentData?.img || '/noAvatar.png'}
-                alt=""
-                width={50}
-                height={50}
-                className="h-28 w-28 rounded-full object-cover"
-              />
-            </div>
-            <div className="flex w-2/3 flex-col gap-3">
-              <div className="flex items-center gap-3">
-                <p className="text-md font-medium">
-                  {studentData?.name + ' ' + studentData?.surname}
-                </p>
-                {role === 'admin' && (
-                  <UpdateModal
-                    table="student"
-                    data={studentData}
-                    studentGrades={studentGrades}
-                    studentClasses={studentClasses}
-                  />
-                )}
-              </div>
-              <p className="text-xs text-gray-500">
-                Lorem ipsum, dolor sit amet consectetur adipisicing elit.
-              </p>
-
-              <div className="flex flex-col md:flex-row md:gap-x-20 lg:flex-col lg:gap-x-0 xl:flex-row xl:items-center xl:justify-between xl:gap-x-0">
-                <div>
-                  <div className="flex items-center gap-1">
-                    <Image src="/blood.png" alt="" width={12} height={12} />
-                    <p className="text-xs">{studentData?.bloodType}</p>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <Image src="/date.png" alt="" width={12} height={12} />
-                    <p className="text-xs">
-                      {new Intl.DateTimeFormat('en-US').format(
-                        studentData?.birthday
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div>
-                  <div className="flex items-center gap-1">
-                    <Image src="/mail.png" alt="" width={12} height={12} />
-                    <span className="text-xs">{studentData?.email}</span>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <Image src="/phone.png" alt="" width={12} height={12} />
-                    <span className="text-xs">{studentData?.phone}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+    <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <section className="panel xl:col-span-3">
+        <div className="flex flex-wrap items-center gap-5">
+          <Avatar {...studentData} size="lg" />
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-semibold tracking-tight">
+              {fullName(studentData)}
+            </h1>
+            <p className="text-muted">{studentData.username}</p>
           </div>
-
-          <div className="flex w-full flex-col gap-1 lg:w-[49%]">
-            <div className="flex flex-col items-center gap-1 md:flex-row">
-              <Suspense fallback="Loading...">
-                <AttendanceCard id={studentData?.id} />
-              </Suspense>
-
-              <div className="flex w-full items-center justify-center gap-4 rounded-md bg-white py-3 md:flex-1">
-                <Image
-                  src="/singleBranch.png"
-                  alt=""
-                  width={24}
-                  height={24}
-                  className="h-6 w-6"
-                />
-                <div>
-                  <h1 className="text-xl font-semibold">
-                    {studentData?.class.name.charAt(0)}
-                  </h1>
-                  <span className="text-sm text-gray-400">Grade</span>
-                </div>
-              </div>
+          {role === 'admin' && (
+            <UpdateModal
+              table="student"
+              data={studentData}
+              studentGrades={studentGrades}
+              studentClasses={studentClasses}
+            />
+          )}
+        </div>
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line pt-5 md:grid-cols-3 xl:grid-cols-6">
+          {facts.map((fact) => (
+            <div key={fact.label} className="min-w-0">
+              <dt className="text-xs text-muted">{fact.label}</dt>
+              <dd className="mt-0.5 break-words font-medium">{fact.value}</dd>
             </div>
+          ))}
+        </dl>
+      </section>
 
-            <div className="flex flex-col items-center gap-1 md:flex-row">
-              <div className="flex w-full items-center justify-center gap-4 rounded-md bg-white py-3 md:flex-1">
-                <Image
-                  src="/singleLesson.png"
-                  alt=""
-                  width={24}
-                  height={24}
-                  className="h-6 w-6"
-                />
-                <div>
-                  <h1 className="text-xl font-semibold">
-                    {studentData?.class._count.lessons}
-                  </h1>
-                  <span className="text-sm text-gray-400">Lessons</span>
-                </div>
-              </div>
+      <Panel title="The week" className="self-start xl:col-span-2">
+        <WeekGrid lessons={lessons} detail="teacher" />
+      </Panel>
 
-              <div className="flex w-full items-center justify-center gap-4 rounded-md bg-white py-3 md:flex-1">
-                <Image
-                  src="/singleClass.png"
-                  alt=""
-                  width={24}
-                  height={24}
-                  className="h-6 w-6"
-                />
-                <div>
-                  <h1 className="text-xl font-semibold">
-                    {studentData?.class.name}
-                  </h1>
-                  <span className="text-sm text-gray-400">Class</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-2 h-[900px] rounded-md bg-white p-2">
-          <p className="px-1 text-lg font-semibold">Student&apos;s Schedule</p>
-          <BigCalendarContainer type="classId" id={studentData?.class.id} />
-        </div>
-      </div>
-
-      <div className="flex w-full flex-col gap-2 xl:w-1/3">
-        <div className="rounded-md bg-white px-4 py-3">
-          <p className="text-lg font-medium">Shortcuts</p>
-          <div className="mt-2 flex flex-wrap gap-2 text-[10px]">
-            <Link
-              href={`/list/teachers?classId=${studentData.class.id}`}
-              className="cursor-pointer rounded-md bg-sky-100 p-2"
-            >
-              Student&apos;s Teachers
-            </Link>
-            <Link
-              href={`/list/lessons?classId=${studentData.class.id}`}
-              className="cursor-pointer rounded-md bg-yellow-100 p-2"
-            >
-              Student&apos;s Lessons
-            </Link>
-            <Link
-              href={`/list/exams?classId=${studentData.class.id}`}
-              className="cursor-pointer rounded-md bg-teal-100 p-2"
-            >
-              Student&apos;s Exams
-            </Link>
-            <Link
-              href={`/list/assignments?classId=${studentData.class.id}`}
-              className="cursor-pointer rounded-md bg-purple-100 p-2"
-            >
-              Student&apos;s Assignments
-            </Link>
-            <Link
-              href={`/list/results?studentId=${studentData.id}`}
-              className="cursor-pointer rounded-md bg-pink-100 p-2"
-            >
-              Student&apos;s Results
-            </Link>
-          </div>
-        </div>
-
-        <div className="h-[300px]">
-          <PerformanceChart />
-        </div>
-
-        <Announcements />
+      <div className="flex flex-col gap-4">
+        <Panel title="Go to">
+          <ul className="flex flex-wrap gap-2">
+            {links.map((link) => (
+              <li key={link.label}>
+                <Link href={link.href} className="btn btn-quiet h-9 px-3">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <AttendanceSummary where={{ studentId: studentData.id }} />
+        <Performance
+          where={{ studentId: studentData.id }}
+          href={`/list/results?studentId=${studentData.id}`}
+        />
       </div>
     </div>
   );

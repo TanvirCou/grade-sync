@@ -1,32 +1,47 @@
 'use client';
-import Image from 'next/image';
-import { useRouter } from 'next/navigation';
-import React from 'react';
 
-const TableSearch = () => {
+import { Search } from 'lucide-react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+
+const TableSearch = ({ label }: { label: string }) => {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const current = searchParams.get('search') ?? '';
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const value = String(
+      new FormData(event.currentTarget).get('search') ?? ''
+    ).trim();
 
-    const value = (e.currentTarget[0] as HTMLInputElement).value;
-
-    const params = new URLSearchParams(window.location.search);
-    params.set('search', value);
-    router.push(`${window.location.pathname}?${params}`);
+    const params = new URLSearchParams(searchParams);
+    // A new search starts again from the first page.
+    params.delete('page');
+    if (value) params.set('search', value);
+    else params.delete('search');
+    router.push(`${pathname}?${params}`);
   };
+
   return (
     <form
+      key={current}
+      role="search"
       onSubmit={handleSubmit}
-      className="flex w-full items-center gap-x-1 rounded-2xl p-1.5 px-1 ring-1 ring-gray-300 md:w-auto"
+      className="relative flex-1 sm:w-72 sm:flex-none"
     >
-      <Image src="/search.png" alt="search-logo" width={14} height={14} />
+      <Search
+        size={16}
+        aria-hidden
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+      />
       <input
         type="search"
-        name=""
-        id=""
-        placeholder="Search..."
-        className="w-[95%] bg-transparent text-sm outline-none"
+        name="search"
+        aria-label={label}
+        placeholder={label}
+        defaultValue={current}
+        className="field h-10 py-0 pl-9"
       />
     </form>
   );

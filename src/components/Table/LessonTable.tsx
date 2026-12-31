@@ -1,4 +1,6 @@
-import React from 'react';
+import DataTable from '@/components/ui/DataTable';
+import SubjectChip from '@/components/ui/SubjectChip';
+import { fullName } from '@/lib/utils';
 import DeleteModal from '../Form/DeleteModal';
 import UpdateModal from '../Form/UpdateModal';
 import { Lesson } from '@prisma/client';
@@ -35,44 +37,36 @@ const LessonTable = ({
   subjects,
 }: LessonTableProps) => {
   return (
-    <div className="overflow-x-auto">
-      <table className="table table-xs">
-        <thead>
-          <tr>
-            <th>Subject Name</th>
-            <th>Class</th>
-            <th>Teacher</th>
-            {role === 'admin' && <th>Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {data &&
-            data.map((i: LessonType) => (
-              <tr key={i.id} className="hover">
-                <td className="text-nowrap text-xs">{i.subject.name}</td>
-                <td className="text-xs">{i.class.name}</td>
-                <td className="text-nowrap text-xs">
-                  {i.teacher.name + ' ' + i.teacher.surname}
-                </td>
-                {role === 'admin' && (
-                  <td>
-                    <div className="flex items-center gap-2">
-                      <UpdateModal
-                        table="lesson"
-                        data={i}
-                        teachersData={teachersData}
-                        classes={classes}
-                        subjects={subjects}
-                      />
-                      <DeleteModal table="lesson" id={i.id} />
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      rows={data}
+      empty="No lessons found."
+      columns={[
+        { header: 'Lesson', cell: (i) => i.name },
+        {
+          header: 'Subject',
+          cell: (i) => <SubjectChip name={i.subject.name} />,
+        },
+        { header: 'Class', cell: (i) => i.class.name },
+        { header: 'Teacher', cell: (i) => fullName(i.teacher) },
+      ]}
+      actions={
+        role === 'admin'
+          ? (i: LessonType) => (
+              <>
+                {' '}
+                <UpdateModal
+                  table="lesson"
+                  data={i}
+                  teachersData={teachersData}
+                  classes={classes}
+                  subjects={subjects}
+                />
+                <DeleteModal table="lesson" id={i.id} />
+              </>
+            )
+          : undefined
+      }
+    />
   );
 };
 

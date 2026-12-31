@@ -2,121 +2,174 @@
 @tailwind components;
 @tailwind utilities;
 
-.rbc-time-column .rbc-timeslot-group {
-  min-width: 115px !important;
-  min-height: 80px !important;
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-page font-sans text-sm text-ink;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-brand;
+  }
+
+  /* On dark bands the navy outline would disappear. */
+  .on-dark :focus-visible {
+    @apply outline-marigold;
+  }
 }
 
-.rbc-day-slot .rbc-events-container {
-  margin-right: 0px !important;
+@layer components {
+  .panel {
+    @apply rounded-2xl bg-white p-5;
+  }
+
+  .panel-title {
+    @apply text-base font-semibold;
+  }
+
+  .text-link {
+    @apply text-[13px] font-medium text-brand underline-offset-4 hover:underline;
+  }
+
+  .btn {
+    @apply inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-deep;
+  }
+
+  .btn-quiet {
+    @apply bg-white text-ink ring-1 ring-inset ring-line hover:bg-page;
+  }
+
+  .btn-danger {
+    @apply bg-brick-deep text-white hover:bg-[#6f2319];
+  }
+
+  .icon-btn {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-lg text-muted transition-colors hover:bg-page hover:text-ink md:h-9 md:w-9;
+  }
+
+  /* 16px text on phones, or iOS zooms in when a field gets focus. */
+  .field {
+    @apply block w-full rounded-lg border border-line bg-white px-3 py-2.5 text-base text-ink outline-none transition-colors placeholder:text-muted/70 focus:border-brand focus:ring-2 focus:ring-brand/20 sm:text-sm;
+  }
+
+  .field-error {
+    @apply border-brick bg-brick-tint/40;
+  }
+
+  .chip {
+    @apply inline-flex items-center whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-medium;
+  }
 }
 
+/* Dropdowns: our own chevron everywhere, and a styled list in browsers that
+   support it. Others, and phones, keep their native list. */
+select.field {
+  @apply cursor-pointer appearance-none truncate pr-9;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2356607A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+}
+
+@supports (appearance: base-select) {
+  @media (hover: hover) and (pointer: fine) {
+    select.field,
+    select.field::picker(select) {
+      appearance: base-select;
+    }
+
+    /* Long choices stop before the chevron. */
+    select.field {
+      overflow: clip;
+      overflow-clip-margin: content-box;
+    }
+
+    select.field::picker-icon {
+      display: none;
+    }
+
+    select.field::picker(select) {
+      @apply rounded-xl border border-line bg-white p-1 text-sm text-ink shadow-xl shadow-brand-deep/15;
+      margin-block: 4px;
+      max-height: 16rem;
+    }
+
+    select.field option {
+      @apply flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2;
+    }
+
+    select.field option:hover,
+    select.field option:focus-visible {
+      @apply bg-page outline-none;
+    }
+
+    select.field option:checked {
+      @apply bg-brand-tint font-medium text-brand-deep;
+    }
+
+    select.field option::checkmark {
+      order: 1;
+    }
+  }
+}
+
+/* Month calendar on the admin dashboard */
 .react-calendar {
-  width: 100% !important;
-  border: none !important;
-  border-radius: 10px !important;
+  @apply w-full font-sans text-[13px];
 }
 
-.react-calendar__navigation__label__labelText {
-  font-weight: 600 !important;
+.react-calendar__navigation {
+  @apply mb-2 flex items-center;
 }
 
-.react-calendar__tile--active {
-  background-color: #c3ebfa !important;
+.react-calendar__navigation button {
+  @apply h-9 min-w-9 rounded-lg hover:bg-page;
 }
 
-.rbc-btn-group:first-child {
-  display: none !important;
+.react-calendar__navigation__label {
+  @apply text-sm font-semibold;
 }
 
-.rbc-toolbar-label {
-  text-align: right !important;
-  padding: 0px 20px !important;
+.react-calendar__month-view__weekdays {
+  @apply text-center text-xs text-muted;
 }
 
-.rbc-btn-group:last-child {
-  font-size: 13px !important;
+.react-calendar__month-view__weekdays abbr {
+  @apply no-underline;
 }
 
-.rbc-btn-group:last-child button {
-  border: none !important;
-  background-color: #f1f0ff !important;
-  margin-left: 2px !important;
+.react-calendar__month-view__weekdays__weekday {
+  @apply py-2;
 }
 
-.rbc-toolbar button.rbc-active {
-  background-color: #dbdafe !important;
-  box-shadow: none !important;
+.react-calendar__tile {
+  @apply h-9 rounded-lg text-center hover:bg-page;
 }
 
-.rbc-time-view {
-  border-color: #eee !important;
+.react-calendar__month-view__days__day--neighboringMonth {
+  @apply text-muted/60;
 }
 
-.rbc-time-header {
-  display: none !important;
+.react-calendar__tile--now {
+  @apply bg-brand-tint font-semibold text-brand-deep;
 }
 
-.rbc-time-content {
-  border: none !important;
+.react-calendar__tile--active,
+.react-calendar__tile--active:hover {
+  @apply bg-brand font-semibold text-white;
 }
 
-.rbc-time-gutter.rbc-time-column {
-  font-size: 12px !important;
-}
-
-.rbc-time-gutter.rbc-time-column .rbc-timeslot-group {
-  padding: 0px 20px !important;
-}
-
-.rbc-timeslot-group {
-  background-color: #f7fdff !important;
-}
-
-.rbc-day-slot {
-  font-size: 12px !important;
-}
-
-.rbc-event {
-  border: none !important;
-  color: black !important;
-  padding: 10px !important;
-  width: 99% !important;
-}
-
-.rbc-event:nth-child(1) {
-  background-color: #e2f8ff !important;
-}
-
-.rbc-event:nth-child(2) {
-  background-color: #fefce8 !important;
-}
-
-.rbc-event:nth-child(3) {
-  background-color: #f2f1ff !important;
-}
-
-.rbc-event:nth-child(4) {
-  background-color: #fdf2fb !important;
-}
-
-.rbc-event:nth-child(5) {
-  background-color: #e2f8ff !important;
-}
-
-.rbc-event:nth-child(6) {
-  background-color: #fefce8 !important;
-}
-
-.rbc-event:nth-child(7) {
-  background-color: #f2f1ff !important;
-}
-
-.rbc-event:nth-child(8) {
-  background-color: #fdf2fb !important;
-}
-
-.rbc-event-label {
-  color: gray !important;
-  margin-bottom: 5px;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
 }

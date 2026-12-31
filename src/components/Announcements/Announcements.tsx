@@ -1,6 +1,9 @@
+import Panel, { EmptyNote } from '@/components/ui/Panel';
 import { prisma } from '@/lib/prisma';
+import { dayKey, formatDay } from '@/lib/school-days';
 import { auth } from '@clerk/nextjs/server';
 import { Prisma } from '@prisma/client';
+import Link from 'next/link';
 
 const Announcements = async () => {
   const { sessionClaims } = await auth();
@@ -41,45 +44,37 @@ const Announcements = async () => {
   });
 
   return (
-    <div className="rounded-xl bg-white p-2">
-      <div className="flex items-center justify-between">
-        <p className="text-lg font-semibold">Announcements</p>
-        <span className="text-xs text-gray-500">View All</span>
-      </div>
-
-      <div className="mt-2 flex flex-col gap-4">
-        {data.map((announcement, index) => {
-          const colors = ['bg-sky-100', 'bg-purple-100', 'bg-yellow-100'];
-          const color = colors[index % colors.length];
-          return (
-            <div
-              key={announcement.id}
-              className={`rounded-md ${color} px-3 py-4`}
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-gray-800">
-                  {announcement.title}
-                </p>
-                <p className="text-xs italic text-gray-500">
-                  {new Intl.DateTimeFormat('en-US').format(announcement.date)}
-                </p>
+    <Panel
+      title="Announcements"
+      action={
+        <Link href="/list/announcements" className="text-link">
+          See all
+        </Link>
+      }
+    >
+      {data.length === 0 ? (
+        <EmptyNote>Nothing announced yet.</EmptyNote>
+      ) : (
+        <ul className="divide-y divide-line">
+          {data.map((announcement) => (
+            <li key={announcement.id} className="py-3 first:pt-0 last:pb-0">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="font-medium">{announcement.title}</p>
+                <time
+                  dateTime={announcement.date.toISOString()}
+                  className="shrink-0 text-xs text-muted"
+                >
+                  {formatDay(dayKey(announcement.date))}
+                </time>
               </div>
-              <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-gray-600">
+              <p className="mt-1 line-clamp-2 text-[13px] leading-relaxed text-muted">
                 {announcement.description}
               </p>
-            </div>
-          );
-        })}
-      </div>
-
-      {data.length === 0 && (
-        <div className="flex h-[100px] w-full items-center justify-center">
-          <p className="text-xs font-medium text-gray-600">
-            No announcements found.
-          </p>
-        </div>
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </Panel>
   );
 };
 

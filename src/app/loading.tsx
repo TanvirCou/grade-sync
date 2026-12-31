@@ -1,11 +1,10 @@
-import React from 'react';
+import { LoaderCircle } from 'lucide-react';
 
-const loading = () => {
-  return (
-    <div className="flex h-screen items-center justify-center">
-      <span className="loading loading-bars loading-lg"></span>
-    </div>
-  );
-};
+const Loading = () => (
+  <div role="status" className="flex h-screen items-center justify-center">
+    <LoaderCircle size={28} className="animate-spin text-brand" aria-hidden />
+    <span className="sr-only">Loading</span>
+  </div>
+);
 
-export default loading;
+export default Loading;

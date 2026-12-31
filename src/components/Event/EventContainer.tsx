@@ -1,26 +1,28 @@
-import Image from 'next/image';
-import React from 'react';
-import EventCalendar from '../Calendar/EventCalendar';
+import EventCalendar from '@/components/Calendar/EventCalendar';
+import Panel from '@/components/ui/Panel';
+import { schoolToday } from '@/lib/school-days';
+import Link from 'next/link';
 import EventList from './EventList';
 
 const EventContainer = ({ dateParams }: { dateParams: string | undefined }) => {
+  // The calendar puts the chosen day in the address as 2026-12-31.
+  const valid =
+    /^\d{4}-\d{2}-\d{2}$/.test(dateParams ?? '') &&
+    !isNaN(Date.parse(dateParams!));
+  const day = valid ? dateParams! : schoolToday();
+
   return (
-    <div className="flex flex-col gap-2">
-      <EventCalendar />
-      <div className="rounded-xl bg-white p-2">
-        <div className="flex items-center justify-between">
-          <p className="text-lg font-semibold">Events</p>
-          <Image
-            src="/moreDark.png"
-            width={18}
-            height={18}
-            alt=""
-            className="cursor-pointer"
-          />
-        </div>
-        <EventList dateParams={dateParams} />
-      </div>
-    </div>
+    <Panel
+      title="Events"
+      action={
+        <Link href="/list/events" className="text-link">
+          See all
+        </Link>
+      }
+    >
+      <EventCalendar day={day} />
+      <EventList day={day} />
+    </Panel>
   );
 };
 

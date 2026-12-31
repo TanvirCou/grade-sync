@@ -4,6 +4,15 @@ import {
   updateAssignment,
 } from '@/lib/actions/assignment.actions';
 import { formatDateTimeLocal } from '@/lib/utils';
+import type { ActionState } from '@/lib/run-action';
+import { assignmentSchema, AssignmentSchema } from '@/lib/schemas';
+import {
+  ErrorMsg,
+  inputCls,
+  Label,
+  SectionHeader,
+  SubmitButton,
+} from './fields';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import React, {
@@ -14,13 +23,12 @@ import React, {
 } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import { z } from 'zod';
 
 type DataProps = {
   id: number;
   title: string;
-  startTime: Date;
-  dueTime: Date;
+  startDate: Date;
+  dueDate: Date;
   lessonId: number;
 };
 
@@ -28,46 +36,6 @@ type LessonsProps = {
   name: string;
   id: number;
 };
-
-const assignmentSchema = z.object({
-  id: z.coerce.number().optional(),
-  title: z.string().min(1, { message: 'Assignment title is required' }),
-  startTime: z.coerce.date({ message: 'Start time is required' }),
-  dueTime: z.coerce.date({ message: 'Due time is required' }),
-  lessonId: z.coerce.number({ message: 'Lesson is required' }),
-});
-
-export type AssignmentSchema = z.infer<typeof assignmentSchema>;
-
-const Label = ({
-  children,
-  required,
-}: {
-  children: React.ReactNode;
-  required?: boolean;
-}) => (
-  <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-600">
-    {children}
-    {required && <span className="ml-0.5 text-red-500">*</span>}
-  </label>
-);
-
-const inputCls = (hasError?: boolean) =>
-  `block w-full rounded-lg border ${
-    hasError ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-gray-50'
-  } px-3 py-2 text-sm text-gray-800 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 placeholder:text-gray-400`;
-
-const ErrorMsg = ({ msg }: { msg?: string }) =>
-  msg ? <p className="mt-0.5 text-[10px] text-red-500">{msg}</p> : null;
-
-const SectionHeader = ({ label }: { label: string }) => (
-  <div className="mb-3 mt-5 flex items-center gap-2">
-    <span className="text-[10px] font-bold uppercase tracking-widest text-sky-500">
-      {label}
-    </span>
-    <div className="h-px flex-1 bg-sky-100" />
-  </div>
-);
 
 const AssignmentForm = ({
   data,
@@ -90,18 +58,18 @@ const AssignmentForm = ({
       ? {
           id: data.id,
           title: data.title,
-          startTime: data.startTime
-            ? formatDateTimeLocal(data.startTime)
+          startTime: data.startDate
+            ? formatDateTimeLocal(data.startDate)
             : ('' as any),
-          dueTime: data.dueTime
-            ? formatDateTimeLocal(data.dueTime)
+          dueTime: data.dueDate
+            ? formatDateTimeLocal(data.dueDate)
             : ('' as any),
           lessonId: data.lessonId,
         }
       : {},
   });
 
-  const [state, formAction] = useActionState(
+  const [state, formAction] = useActionState<ActionState, AssignmentSchema>(
     type === 'create' ? createAssignment : updateAssignment,
     { success: false, error: false }
   );
@@ -119,7 +87,8 @@ const AssignmentForm = ({
     }
     if (state.error) {
       toast.error(
-        `Error ${type === 'create' ? 'creating' : 'updating'} assignment!`
+        state.message ??
+          `Error ${type === 'create' ? 'creating' : 'updating'} assignment!`
       );
     }
   }, [state, setOpen, router, type]);
@@ -133,26 +102,18 @@ const AssignmentForm = ({
   });
 
   return (
-    <form onSubmit={onSubmit} className="px-1">
-      {/* Title */}
-      <p className="mb-1 text-center text-lg font-bold text-gray-800">
-        {type === 'create' ? 'New Assignment' : 'Update Assignment'}
-      </p>
-      <p className="mb-4 text-center text-[11px] text-gray-400">
-        {type === 'create'
-          ? 'Fill in the details below'
-          : 'Edit the details below'}
-      </p>
-
+    <form onSubmit={onSubmit} className="flex min-h-full flex-col">
       {/* Hidden id for update */}
       {data && <input type="hidden" {...register('id')} />}
 
-      {/* ── Details ── */}
-      <SectionHeader label="Assignment Details" />
+      <SectionHeader label="Assignment details" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label required>Title</Label>
+          <Label htmlFor="title" required>
+            Title
+          </Label>
           <input
+            id="title"
             className={inputCls(!!errors.title)}
             type="text"
             {...register('title')}
@@ -162,8 +123,11 @@ const AssignmentForm = ({
         </div>
 
         <div>
-          <Label required>Start Date &amp; Time</Label>
+          <Label htmlFor="startTime" required>
+            Start date and time
+          </Label>
           <input
+            id="startTime"
             className={inputCls(!!errors.startTime)}
             type="datetime-local"
             {...register('startTime')}
@@ -172,8 +136,11 @@ const AssignmentForm = ({
         </div>
 
         <div>
-          <Label required>Due Date &amp; Time</Label>
+          <Label htmlFor="dueTime" required>
+            Due date and time
+          </Label>
           <input
+            id="dueTime"
             className={inputCls(!!errors.dueTime)}
             type="datetime-local"
             {...register('dueTime')}
@@ -182,8 +149,11 @@ const AssignmentForm = ({
         </div>
 
         <div className="sm:col-span-2">
-          <Label required>Lesson</Label>
+          <Label htmlFor="lessonId" required>
+            Lesson
+          </Label>
           <select
+            id="lessonId"
             className={inputCls(!!errors.lessonId)}
             {...register('lessonId')}
           >
@@ -198,23 +168,8 @@ const AssignmentForm = ({
         </div>
       </div>
 
-      {/* Submit */}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-sky-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-600 active:scale-[0.98] disabled:opacity-60"
-      >
-        {isPending ? (
-          <>
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            {type === 'create' ? 'Creating…' : 'Updating…'}
-          </>
-        ) : type === 'create' ? (
-          'Create Assignment'
-        ) : (
-          'Update Assignment'
-        )}
-      </button>
+      <div className="h-8 shrink-0" />
+      <SubmitButton pending={isPending} type={type} noun="assignment" />
     </form>
   );
 };

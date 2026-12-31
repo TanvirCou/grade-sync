@@ -1,107 +1,57 @@
 'use server';
 
-import { ExamSchema } from '@/components/Form/ExamForm';
+import { ActionError } from '../errors';
+import { assertLessonAccess, lessonScope } from '../ownership';
 import { prisma } from '../prisma';
-import { auth } from '@clerk/nextjs/server';
+import { ActionState, requireId, runAction } from '../run-action';
+import { examSchema, ExamSchema, numericIdSchema } from '../schemas';
 
-type CurrentState = { success: boolean; error: boolean };
+const toData = (input: ExamSchema) => ({
+  title: input.title,
+  startTime: input.startTime,
+  endTime: input.endTime,
+  lessonId: input.lessonId,
+});
 
-export const createExam = async (
-  currentState: CurrentState,
-  data: ExamSchema
-) => {
-  const { sessionClaims, userId } = await auth();
-  const role = (sessionClaims?.metadata as { role?: string })?.role;
-
-  try {
-    if (role === 'teacher') {
-      const teacherLesson = await prisma.lesson.findFirst({
-        where: {
-          teacherId: userId!,
-          id: data.id,
-        },
-      });
-      if (!teacherLesson) {
-        return { success: false, error: true };
-      }
+export const createExam = async (currentState: ActionState, data: ExamSchema) =>
+  runAction(
+    { roles: ['admin', 'teacher'], schema: examSchema, data },
+    async (input, user) => {
+      await assertLessonAccess(user, input.lessonId);
+      await prisma.exam.create({ data: toData(input) });
     }
+  );
 
-    await prisma.exam.create({
-      data: {
-        title: data.title,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        lessonId: data.lessonId,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
-
-export const updateExam = async (
-  currentState: CurrentState,
-  data: ExamSchema
-) => {
-  const { sessionClaims, userId } = await auth();
-  const role = (sessionClaims?.metadata as { role?: string })?.role;
-  try {
-    if (role === 'teacher') {
-      const teacherLesson = await prisma.lesson.findFirst({
-        where: {
-          teacherId: userId!,
-          id: data.id,
-        },
+export const updateExam = async (currentState: ActionState, data: ExamSchema) =>
+  runAction(
+    { roles: ['admin', 'teacher'], schema: examSchema, data },
+    async (input, user) => {
+      await assertLessonAccess(user, input.lessonId);
+      await prisma.exam.update({
+        where: { id: requireId(input.id), lesson: lessonScope(user) },
+        data: toData(input),
       });
-      if (!teacherLesson) {
-        return { success: false, error: true };
-      }
     }
+  );
 
-    await prisma.exam.update({
-      where: {
-        id: data.id,
-      },
-      data: {
-        title: data.title,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        lessonId: data.lessonId,
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
-
-export const deleteExam = async (
-  currentState: CurrentState,
-  data: FormData
-) => {
-  const { sessionClaims, userId } = await auth();
-  const role = (sessionClaims?.metadata as { role?: string })?.role;
-  const id = data.get('id') as string;
-
-  try {
-    await prisma.exam.delete({
-      where: {
-        id: parseInt(id),
-        ...(role === 'teacher' ? { lesson: { teacherId: userId! } } : {}),
-      },
-    });
-
-    // revalidatePath("/list/subjects")
-    return { success: true, error: false };
-  } catch (err) {
-    console.log(JSON.stringify(err)); //same name error problem
-    return { success: false, error: true };
-  }
-};
+export const deleteExam = async (currentState: ActionState, data: FormData) =>
+  runAction(
+    {
+      roles: ['admin', 'teacher'],
+      schema: numericIdSchema,
+      data,
+      isDelete: true,
+    },
+    async ({ id }, user) => {
+      // Without it the marks would lose their subject and their teacher.
+      const results = await prisma.result.count({
+        where: { examId: id, exam: { lesson: lessonScope(user) } },
+      });
+      if (results > 0) {
+        throw new ActionError(
+          'This exam has results. Delete those results first.'
+        );
+      }
+      await prisma.exam.delete({ where: { id, lesson: lessonScope(user) } });
+    }
+  );

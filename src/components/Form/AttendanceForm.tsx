@@ -3,6 +3,16 @@ import {
   createAttendance,
   updateAttendance,
 } from '@/lib/actions/attendance.actions';
+import type { ActionState } from '@/lib/run-action';
+import { attendanceSchema, AttendanceSchema } from '@/lib/schemas';
+import {
+  ErrorMsg,
+  inputCls,
+  Label,
+  SectionHeader,
+  SubmitButton,
+} from './fields';
+import { PersonPicker } from './PersonSearch';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import React, {
@@ -11,9 +21,8 @@ import React, {
   useEffect,
   useTransition,
 } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import { z } from 'zod';
 
 type DataProps = {
   id: number;
@@ -28,48 +37,6 @@ type LessonsProps = {
   id: number;
 };
 
-const attendanceSchema = z.object({
-  id: z.coerce.number().optional(),
-  date: z.coerce.date({ message: 'Date is required' }),
-  attendanceStatus: z.enum(['PRESENT', 'ABSENT'], {
-    message: 'Attendance Status is required!',
-  }),
-  lessonId: z.coerce.number({ message: 'Lesson is required' }),
-  studentId: z.string({ message: 'Student is required' }),
-});
-
-export type AttendanceSchema = z.infer<typeof attendanceSchema>;
-
-const Label = ({
-  children,
-  required,
-}: {
-  children: React.ReactNode;
-  required?: boolean;
-}) => (
-  <label className="block text-[11px] font-semibold uppercase tracking-wide text-gray-600">
-    {children}
-    {required && <span className="ml-0.5 text-red-500">*</span>}
-  </label>
-);
-
-const inputCls = (hasError?: boolean) =>
-  `block w-full rounded-lg border ${
-    hasError ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-gray-50'
-  } px-3 py-2 text-sm text-gray-800 outline-none transition focus:border-sky-400 focus:bg-white focus:ring-2 focus:ring-sky-100 placeholder:text-gray-400`;
-
-const ErrorMsg = ({ msg }: { msg?: string }) =>
-  msg ? <p className="mt-0.5 text-[10px] text-red-500">{msg}</p> : null;
-
-const SectionHeader = ({ label }: { label: string }) => (
-  <div className="mb-3 mt-5 flex items-center gap-2">
-    <span className="text-[10px] font-bold uppercase tracking-widest text-sky-500">
-      {label}
-    </span>
-    <div className="h-px flex-1 bg-sky-100" />
-  </div>
-);
-
 const AttendanceForm = ({
   data,
   type,
@@ -83,6 +50,7 @@ const AttendanceForm = ({
 }) => {
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<AttendanceSchema>({
@@ -95,10 +63,10 @@ const AttendanceForm = ({
           lessonId: data.lessonId,
           studentId: data.studentId,
         }
-      : {},
+      : { studentId: '' },
   });
 
-  const [state, formAction] = useActionState(
+  const [state, formAction] = useActionState<ActionState, AttendanceSchema>(
     type === 'create' ? createAttendance : updateAttendance,
     { success: false, error: false }
   );
@@ -116,7 +84,8 @@ const AttendanceForm = ({
     }
     if (state.error) {
       toast.error(
-        `Error ${type === 'create' ? 'creating' : 'updating'} attendance!`
+        state.message ??
+          `Error ${type === 'create' ? 'creating' : 'updating'} attendance!`
       );
     }
   }, [state, setOpen, router, type]);
@@ -130,26 +99,18 @@ const AttendanceForm = ({
   });
 
   return (
-    <form onSubmit={onSubmit} className="px-1">
-      {/* Title */}
-      <p className="mb-1 text-center text-lg font-bold text-gray-800">
-        {type === 'create' ? 'Record Attendance' : 'Update Attendance'}
-      </p>
-      <p className="mb-4 text-center text-[11px] text-gray-400">
-        {type === 'create'
-          ? 'Fill in the details below'
-          : 'Edit the details below'}
-      </p>
-
+    <form onSubmit={onSubmit} className="flex min-h-full flex-col">
       {/* Hidden id for update */}
       {data && <input type="hidden" {...register('id')} />}
 
-      {/* ── Details ── */}
-      <SectionHeader label="Attendance Details" />
+      <SectionHeader label="Attendance details" />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <Label required>Date</Label>
+          <Label htmlFor="date" required>
+            Date
+          </Label>
           <input
+            id="date"
             className={inputCls(!!errors.date)}
             type="date"
             {...register('date')}
@@ -158,8 +119,11 @@ const AttendanceForm = ({
         </div>
 
         <div>
-          <Label required>Attendance Status</Label>
+          <Label htmlFor="attendanceStatus" required>
+            Attendance status
+          </Label>
           <select
+            id="attendanceStatus"
             className={inputCls(!!errors.attendanceStatus)}
             {...register('attendanceStatus')}
           >
@@ -170,19 +134,31 @@ const AttendanceForm = ({
         </div>
 
         <div>
-          <Label required>Student ID</Label>
-          <input
-            className={inputCls(!!errors.studentId)}
-            type="text"
-            {...register('studentId')}
-            placeholder="Enter student ID"
+          <Label required htmlFor="studentId">
+            Student
+          </Label>
+          <Controller
+            name="studentId"
+            control={control}
+            render={({ field }) => (
+              <PersonPicker
+                id="studentId"
+                kind="students"
+                value={field.value}
+                onChange={field.onChange}
+                hasError={!!errors.studentId}
+              />
+            )}
           />
-          <ErrorMsg msg={errors.studentId?.message?.toString()} />
+          <ErrorMsg msg={errors.studentId?.message} />
         </div>
 
         <div>
-          <Label required>Lesson</Label>
+          <Label htmlFor="lessonId" required>
+            Lesson
+          </Label>
           <select
+            id="lessonId"
             className={inputCls(!!errors.lessonId)}
             {...register('lessonId')}
           >
@@ -197,23 +173,8 @@ const AttendanceForm = ({
         </div>
       </div>
 
-      {/* Submit */}
-      <button
-        type="submit"
-        disabled={isPending}
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-sky-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-600 active:scale-[0.98] disabled:opacity-60"
-      >
-        {isPending ? (
-          <>
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            {type === 'create' ? 'Saving…' : 'Updating…'}
-          </>
-        ) : type === 'create' ? (
-          'Save Attendance'
-        ) : (
-          'Update Attendance'
-        )}
-      </button>
+      <div className="h-8 shrink-0" />
+      <SubmitButton pending={isPending} type={type} noun="attendance" />
     </form>
   );
 };

@@ -1,41 +1,86 @@
-import Announcements from '@/components/Announcements/Announcements';
-import BigCalendarContainer from '@/components/Calendar/BigCalendarContainer';
+import StudentOverview from '@/components/Dashboard/StudentOverview';
+import Avatar from '@/components/ui/Avatar';
+import Panel from '@/components/ui/Panel';
 import { prisma } from '@/lib/prisma';
-import { auth } from '@clerk/nextjs/server';
-import React from 'react';
+import { requirePage } from '@/lib/page-access';
 import type { Metadata } from 'next';
+import Link from 'next/link';
+
+type SearchParams = Promise<{ [key: string]: string | undefined }>;
 
 export const metadata: Metadata = {
   title: 'GradeSync | Parent Dashboard',
   description: 'This is a school management webapp',
 };
 
-const ParentPage = async () => {
-  const { sessionClaims } = await auth();
-  const currentUserId = sessionClaims?.sub;
+const ParentPage = async (props: { searchParams: SearchParams }) => {
+  const { child: childId } = await props.searchParams;
+  const { id: userId } = await requirePage('/parent(.*)');
 
-  const classItem = await prisma.class.findMany({
-    where: {
-      students: {
-        some: {
-          parentId: currentUserId,
-        },
-      },
+  const children = await prisma.student.findMany({
+    where: { parentId: userId },
+    select: {
+      id: true,
+      name: true,
+      surname: true,
+      img: true,
+      classId: true,
+      class: { select: { name: true } },
     },
+    orderBy: { name: 'asc' },
   });
-  return (
-    <div className="w-full flex-1 gap-2 py-1.5 lg:flex lg:gap-0">
-      <div className="mx-2 h-full w-full rounded-lg bg-white p-2 lg:w-[67%]">
-        <p className="px-1 text-lg font-semibold">
-          Schedule({classItem[0]?.name})
-        </p>
-        <BigCalendarContainer type="classId" id={classItem[0]?.id} />
-      </div>
 
-      <div className="mt-2 flex w-full flex-col gap-4 px-1 lg:mt-0 lg:w-[33%]">
-        <Announcements />
-      </div>
-    </div>
+  // Only this parent's children are in the list, so another id finds nothing.
+  const selected =
+    children.find((child) => child.id === childId) ?? children[0];
+
+  if (!selected) {
+    return (
+      <Panel title="No children linked">
+        <p className="text-muted">
+          Ask the school office to link your children to this account.
+        </p>
+      </Panel>
+    );
+  }
+
+  return (
+    <>
+      {children.length > 1 && (
+        <nav aria-label="Children" className="mb-4 flex flex-wrap gap-2">
+          {children.map((child) => {
+            const active = child.id === selected.id;
+            return (
+              <Link
+                key={child.id}
+                href={`/parent?child=${child.id}`}
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center gap-3 rounded-xl py-2 pl-2 pr-4 transition-colors ${
+                  active ? 'bg-white' : 'hover:bg-white/60'
+                }`}
+              >
+                <Avatar {...child} />
+                <span className="leading-tight">
+                  <span
+                    className={`block ${active ? 'font-semibold' : 'text-muted'}`}
+                  >
+                    {child.name}
+                  </span>
+                  <span className="text-xs text-muted">
+                    Class {child.class.name}
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+      )}
+      <StudentOverview
+        key={selected.id}
+        student={selected}
+        intro={`${selected.name} in ${selected.class.name}`}
+      />
+    </>
   );
 };
 

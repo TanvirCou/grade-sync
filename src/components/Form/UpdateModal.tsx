@@ -1,97 +1,61 @@
 'use client';
 import { Class } from '@prisma/client';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
+import { Pencil } from 'lucide-react';
+import Overlay from '@/components/ui/Overlay';
 import { useState } from 'react';
-// import TeacherForm from './TeacherForm';
-// import StudentForm from './StudentForm';
+
+const FormLoading = () => (
+  <p className="py-12 text-center text-muted">Loading form</p>
+);
 
 const TeacherForm = dynamic(() => import('./TeacherForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const StudentForm = dynamic(() => import('./StudentForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const SubjectForm = dynamic(() => import('./SubjectForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const ClassForm = dynamic(() => import('./ClassForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const ExamForm = dynamic(() => import('./ExamForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const AssignmentForm = dynamic(() => import('./AssignmentForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const AnnouncementForm = dynamic(() => import('./AnnouncementForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const ParentForm = dynamic(() => import('./ParentForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const LessonForm = dynamic(() => import('./LessonForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const EventForm = dynamic(() => import('./EventForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const ResultForm = dynamic(() => import('./ResultForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
 
 const AttendanceForm = dynamic(() => import('./AttendanceForm'), {
-  loading: () => (
-    <p className="text-md py-12 text-center font-medium">Loading......</p>
-  ),
+  loading: FormLoading,
 });
-
-// type DataProps = {
-//   id: number;
-//   username: string;
-//   email: string;
-//   password: string;
-//   firstName: string;
-//   lastName: string;
-//   phone: string;
-//   address: string;
-//   bloodType: string;
-//   birthday: string;
-//   sex: string;
-//   img: string;
-// };
 
 type TableProps =
   | 'teacher'
@@ -180,130 +144,121 @@ const UpdateModal = ({
   assignments,
 }: UpdateModalProps) => {
   const [open, setOpen] = useState(false);
-  const handleClick = () => {
-    setOpen(true);
-  };
+
+  const title = `Edit ${table}`;
 
   return (
-    <div>
+    <>
       <button
-        onClick={handleClick}
-        className={`flex h-6 w-6 items-center justify-center rounded-full bg-sky-200`}
+        type="button"
+        onClick={() => setOpen(true)}
+        className="icon-btn"
+        aria-label={title}
       >
-        <Image src={`/update.png`} alt="" width={14} height={14} />
+        <Pencil size={16} />
       </button>
 
       {open && (
-        <div className="fixed left-0 top-0 z-40 flex h-screen w-full items-center justify-center bg-[#00000030]">
-          <div
-            className={`relative ${table === 'teacher' || table === 'student' ? 'h-[85%]' : 'h-fit'} w-[90%] overflow-y-scroll rounded-md bg-white p-4 shadow-sm md:h-fit md:w-[70%] lg:w-[60%] xl:w-[50%] 2xl:w-[40%]`}
-          >
-            <div
-              className="absolute right-4 top-4 cursor-pointer"
-              onClick={() => setOpen(false)}
-            >
-              <Image src="/close.png" alt="" width={14} height={14} />
-            </div>
-            {table === 'teacher' && (
-              <TeacherForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                subjects={subjects}
-              />
-            )}
-            {table === 'student' && (
-              <StudentForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                studentGrades={studentGrades}
-                studentClasses={studentClasses}
-              />
-            )}
-            {table === 'subject' && (
-              <SubjectForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                teachersData={teachersData}
-              />
-            )}
-            {table === 'class' && (
-              <ClassForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                teachersData={teachersData}
-                classGrades={classGrades}
-              />
-            )}
-            {table === 'exam' && (
-              <ExamForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                lessons={lessons}
-              />
-            )}
-            {table === 'assignment' && (
-              <AssignmentForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                lessons={lessons}
-              />
-            )}
-            {table === 'announcement' && (
-              <AnnouncementForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                classes={classes}
-              />
-            )}
-            {table === 'parent' && (
-              <ParentForm type="update" data={data} setOpen={setOpen} />
-            )}
-            {table === 'lesson' && (
-              <LessonForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                subjects={subjects}
-                classes={classes}
-                teachersData={teachersData}
-              />
-            )}
-            {table === 'event' && (
-              <EventForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                classes={classes}
-              />
-            )}
-            {table === 'result' && (
-              <ResultForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                exams={exams}
-                assignments={assignments}
-              />
-            )}
-            {table === 'attendance' && (
-              <AttendanceForm
-                type="update"
-                data={data}
-                setOpen={setOpen}
-                lessons={lessons}
-              />
-            )}
-          </div>
-        </div>
+        <Overlay title={title} variant="sheet" onClose={() => setOpen(false)}>
+          {table === 'teacher' && (
+            <TeacherForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              subjects={subjects}
+            />
+          )}
+          {table === 'student' && (
+            <StudentForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              studentGrades={studentGrades}
+              studentClasses={studentClasses}
+            />
+          )}
+          {table === 'subject' && (
+            <SubjectForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              teachersData={teachersData}
+            />
+          )}
+          {table === 'class' && (
+            <ClassForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              teachersData={teachersData}
+              classGrades={classGrades}
+            />
+          )}
+          {table === 'exam' && (
+            <ExamForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              lessons={lessons}
+            />
+          )}
+          {table === 'assignment' && (
+            <AssignmentForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              lessons={lessons}
+            />
+          )}
+          {table === 'announcement' && (
+            <AnnouncementForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              classes={classes}
+            />
+          )}
+          {table === 'parent' && (
+            <ParentForm type="update" data={data} setOpen={setOpen} />
+          )}
+          {table === 'lesson' && (
+            <LessonForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              subjects={subjects}
+              classes={classes}
+              teachersData={teachersData}
+            />
+          )}
+          {table === 'event' && (
+            <EventForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              classes={classes}
+            />
+          )}
+          {table === 'result' && (
+            <ResultForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              exams={exams}
+              assignments={assignments}
+            />
+          )}
+          {table === 'attendance' && (
+            <AttendanceForm
+              type="update"
+              data={data}
+              setOpen={setOpen}
+              lessons={lessons}
+            />
+          )}
+        </Overlay>
       )}
-    </div>
+    </>
   );
 };
 
