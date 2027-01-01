@@ -31,43 +31,23 @@ type NavItem = {
 const EVERYONE = ['admin', 'teacher', 'student', 'parent'];
 const STAFF = ['admin', 'teacher'];
 
-const groups: { title: string; items: NavItem[] }[] = [
+type GroupId = 'people' | 'teaching' | 'records' | 'followup' | 'school';
+
+const groups: { id: GroupId; title: string; items: NavItem[] }[] = [
   {
-    title: 'Follow up',
-    items: [
-      {
-        label: 'Ask',
-        href: '/ask',
-        icon: MessageCircleQuestion,
-        roles: EVERYONE,
-      },
-      {
-        label: 'Needs attention',
-        href: '/at-risk',
-        icon: HeartHandshake,
-        roles: STAFF,
-      },
-      {
-        label: 'Report comments',
-        href: '/report-comments',
-        icon: MessageSquareText,
-        roles: STAFF,
-      },
-    ],
-  },
-  {
+    id: 'people',
     title: 'People',
     items: [
-      {
-        label: 'Teachers',
-        href: '/list/teachers',
-        icon: Presentation,
-        roles: STAFF,
-      },
       {
         label: 'Students',
         href: '/list/students',
         icon: GraduationCap,
+        roles: STAFF,
+      },
+      {
+        label: 'Teachers',
+        href: '/list/teachers',
+        icon: Presentation,
         roles: STAFF,
       },
       {
@@ -79,6 +59,7 @@ const groups: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
+    id: 'teaching',
     title: 'Teaching',
     items: [
       { label: 'Classes', href: '/list/classes', icon: School, roles: STAFF },
@@ -92,8 +73,15 @@ const groups: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
+    id: 'records',
     title: 'Records',
     items: [
+      {
+        label: 'Attendance',
+        href: '/list/attendances',
+        icon: ClipboardCheck,
+        roles: EVERYONE,
+      },
       {
         label: 'Exams',
         href: '/list/exams',
@@ -112,15 +100,34 @@ const groups: { title: string; items: NavItem[] }[] = [
         icon: Trophy,
         roles: EVERYONE,
       },
+    ],
+  },
+  {
+    id: 'followup',
+    title: 'Follow up',
+    items: [
       {
-        label: 'Attendance',
-        href: '/list/attendances',
-        icon: ClipboardCheck,
-        roles: EVERYONE,
+        label: 'Needs attention',
+        href: '/at-risk',
+        icon: HeartHandshake,
+        roles: STAFF,
+      },
+      {
+        label: 'Report comments',
+        href: '/report-comments',
+        icon: MessageSquareText,
+        roles: STAFF,
+      },
+      {
+        label: 'Ask',
+        href: '/ask',
+        icon: MessageCircleQuestion,
+        roles: STAFF,
       },
     ],
   },
   {
+    id: 'school',
     title: 'School',
     items: [
       {
@@ -134,6 +141,12 @@ const groups: { title: string; items: NavItem[] }[] = [
         href: '/list/announcements',
         icon: Megaphone,
         roles: EVERYONE,
+      },
+      {
+        label: 'Ask',
+        href: '/ask',
+        icon: MessageCircleQuestion,
+        roles: ['student', 'parent'],
       },
       {
         label: 'Parent emails',
@@ -157,12 +170,52 @@ const groups: { title: string; items: NavItem[] }[] = [
   },
 ];
 
-export const getNavigation = (role: string) => ({
-  home: { label: 'Dashboard', href: `/${role}`, icon: House },
-  groups: groups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => item.roles.includes(role)),
-    }))
-    .filter((group) => group.items.length > 0),
-});
+// Put the highest-priority daily group at the top for each role.
+const ROLE_GROUP_ORDER: Record<string, GroupId[]> = {
+  admin: ['people', 'teaching', 'records', 'followup', 'school'],
+  teacher: ['teaching', 'records', 'followup', 'people', 'school'],
+  student: ['records', 'school'],
+  parent: ['records', 'school'],
+};
+
+export const getNavigation = (role: string) => {
+  const order = ROLE_GROUP_ORDER[role] ?? [
+    'records',
+    'teaching',
+    'people',
+    'followup',
+    'school',
+  ];
+  const byId = new Map(groups.map((group) => [group.id, group]));
+
+  return {
+    home: { label: 'Dashboard', href: `/${role}`, icon: House },
+    groups: order
+      .map((id) => byId.get(id))
+      .filter((group): group is NonNullable<typeof group> => Boolean(group))
+      .map((group) => ({
+        ...group,
+        items: group.items.filter((item) => item.roles.includes(role)),
+      }))
+      .filter((group) => group.items.length > 0),
+  };
+};
+
+/** Return the section and page label matching the current pathname. */
+export const getPageBreadcrumb = (
+  role: string,
+  pathname: string
+): { group?: string; label: string } => {
+  const { home, groups: visibleGroups } = getNavigation(role);
+  if (pathname === home.href || pathname.startsWith(`${home.href}/`)) {
+    return { label: home.label };
+  }
+  for (const group of visibleGroups) {
+    for (const item of group.items) {
+      if (pathname === item.href || pathname.startsWith(`${item.href}/`)) {
+        return { group: group.title, label: item.label };
+      }
+    }
+  }
+  return { label: home.label };
+};

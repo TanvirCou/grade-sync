@@ -110,7 +110,7 @@ const AskBox = ({
   };
 
   return (
-    <div className="grid max-w-4xl grid-cols-1 gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <section className="panel">
         {aiReady ? (
           <form

@@ -18,7 +18,7 @@ const SettingsPage = async () => {
   return (
     <>
       <PageHead title="Settings" />
-      <div className="grid max-w-4xl grid-cols-1 gap-4">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Panel title="AI service">
           <AiSettingsForm
             saved={{
@@ -30,9 +30,6 @@ const SettingsPage = async () => {
               dailyLimit: settings?.aiDailyLimit ?? 200,
             }}
           />
-        </Panel>
-        <Panel title="AI use in the last 30 days">
-          <AiUsage />
         </Panel>
         <Panel
           title="Emails to parents"
@@ -50,6 +47,9 @@ const SettingsPage = async () => {
               results: settings?.notifyResults ?? false,
             }}
           />
+        </Panel>
+        <Panel title="AI use in the last 30 days" className="xl:col-span-2">
+          <AiUsage />
         </Panel>
       </div>
     </>

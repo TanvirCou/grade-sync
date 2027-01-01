@@ -36,7 +36,7 @@ export default function RootLayout({
   return (
     <ClerkProvider appearance={clerkAppearance}>
       <html lang="en" className={lexend.variable}>
-        <body className="antialiased">
+        <body className="antialiased" suppressHydrationWarning>
           {children}
           <ErrorWatch />
           <ToastContainer position="bottom-right" theme="light" />

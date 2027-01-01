@@ -53,7 +53,8 @@ const SignInForm = ({
       const attempt = await signIn.create({ identifier: username, password });
       if (attempt.status === 'complete') {
         await setActive({ session: attempt.createdSessionId });
-        // The page moves on once the session is active, so stay pending.
+        // Full navigation ensures the new Clerk session cookie reaches middleware immediately.
+        window.location.assign(role ? `/${role}` : '/');
         return;
       }
       setUseClerkForm(true);

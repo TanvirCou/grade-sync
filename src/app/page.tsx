@@ -5,17 +5,18 @@ import { useRouter } from 'next/navigation';
 import React, { useEffect } from 'react';
 
 const Homepage = () => {
-  const { user } = useUser();
+  const { isLoaded, user } = useUser();
   const router = useRouter();
 
   useEffect(() => {
+    if (!isLoaded) return;
     const role = user?.publicMetadata.role;
     if (role) {
-      router.push(`/${role}`);
+      router.replace(`/${role}`);
     } else {
-      router.push('/sign-in');
+      router.replace('/sign-in');
     }
-  }, [user, router]);
+  }, [isLoaded, user, router]);
 
   return <Loading />;
 };

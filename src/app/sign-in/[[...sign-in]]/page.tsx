@@ -2,7 +2,6 @@
 
 import Logo from '@/components/ui/Logo';
 import { useUser } from '@clerk/nextjs';
-import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import SignInForm from './SignInForm';
 import TimetableScene, { type DemoRole } from './TimetableScene';
@@ -15,18 +14,18 @@ const CAPTIONS: Record<DemoRole, string> = {
 };
 
 export default function Page() {
-  const { user } = useUser();
-  const router = useRouter();
+  const { isLoaded, user } = useUser();
   const [role, setRole] = useState<DemoRole | null>(null);
 
   useEffect(() => {
+    if (!isLoaded) return;
     const userRole = user?.publicMetadata.role;
-    if (userRole) router.push(`/${userRole}`);
-  }, [user, router]);
+    if (userRole) window.location.assign(`/${userRole}`);
+  }, [isLoaded, user]);
 
   return (
-    <main className="on-dark relative min-h-screen overflow-hidden bg-brand-deep text-white">
-      <div className="relative z-10 flex min-h-screen flex-col gap-8 p-5 sm:p-8 lg:w-[calc(100%-29rem)] lg:p-12 lg:pr-0">
+    <main className="on-dark relative min-h-screen overflow-hidden bg-brand-deep text-white lg:h-dvh">
+      <div className="relative z-10 flex min-h-screen flex-col gap-6 p-5 sm:p-8 lg:h-full lg:min-h-0 lg:w-[calc(100%-29rem)] lg:gap-6 lg:p-10 lg:pr-0">
         <p className="flex items-center gap-2.5 text-base font-semibold tracking-tight">
           <Logo size={34} onDark />
           GradeSync
@@ -44,7 +43,7 @@ export default function Page() {
         </div>
 
         {/* On large screens the week runs on behind the glass panel. */}
-        <div className="relative hidden min-h-[26rem] flex-1 lg:block lg:w-[calc(100%+26rem)]">
+        <div className="relative hidden min-h-0 flex-1 lg:block lg:w-[calc(100%+26rem)]">
           <TimetableScene role={role} />
         </div>
 
